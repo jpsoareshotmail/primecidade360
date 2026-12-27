@@ -36,7 +36,7 @@ export default function LandingFooter() {
               <li><Link to="/#modulos"       className="hover:text-white transition-colors">Módulos</Link></li>
               <li><Link to="/#plataforma"    className="hover:text-white transition-colors">Dashboard</Link></li>
               <li><Link to="/#como-funciona" className="hover:text-white transition-colors">Como funciona</Link></li>
-              <li><Link to="/app/dashboard"  className="hover:text-white transition-colors">Demonstração</Link></li>
+              <li><Link to="/contato"  className="hover:text-white transition-colors">Demonstração</Link></li>
               <li><Link to="/contato"        className="hover:text-white transition-colors">Contato</Link></li>
             </ul>
           </div>

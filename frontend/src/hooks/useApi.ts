@@ -6,8 +6,6 @@ import {
   denunciaApi,
   transparenciaApi,
   noticiaApi,
-  mockIndicadores,
-  generateMockHistorico,
 } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import type { DenunciaRequest, StatusObra } from '../types'
@@ -37,22 +35,18 @@ export function useDashboardIndicadores() {
 
 export function useIndicadoresPorCategoria() {
   const municipioId = useMunicipioId()
-  const isDemo = municipioId === DEMO_MUNICIPIO_ID
   return useQuery({
     queryKey: ['indicadores', 'categorias', municipioId],
     queryFn: () => indicadorApi.getPorCategoria(municipioId),
-    placeholderData: isDemo ? mockIndicadores : undefined,
   })
 }
 
 export function useIndicadorHistorico(id: string, meses = 12) {
   const municipioId = useMunicipioId()
-  const isDemo = municipioId === DEMO_MUNICIPIO_ID
   return useQuery({
     queryKey: ['indicadores', id, 'historico', municipioId, meses],
     queryFn: () => indicadorApi.getHistorico(id, municipioId, meses),
     enabled: !!id,
-    placeholderData: isDemo ? () => generateMockHistorico(id) : undefined,
   })
 }
 

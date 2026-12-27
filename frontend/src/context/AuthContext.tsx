@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { AuthUser, LoginRequest } from '../types'
 import { authApi } from '../services/api'
 
@@ -15,32 +16,31 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const TOKEN_KEY = 'primecidade360_token'
 const USER_KEY = 'primecidade360_user'
 
-function decodeMunicipioIdFromToken(token: string): string | undefined {
+/** Lê o conteúdo do JWT (base64url em UTF-8). Retorna null se o token for inválido ou estiver vencido. */
+function lerTokenValido(token: string | null): { municipioId?: string } | null {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload.municipioId ?? undefined
+    const base64 = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+    const payload = JSON.parse(new TextDecoder().decode(bytes))
+    return payload.exp * 1000 > Date.now() ? payload : null
   } catch {
-    return undefined
+    return null
   }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const stored = localStorage.getItem(USER_KEY)
     if (stored) {
       try {
+        const payload = lerTokenValido(localStorage.getItem(TOKEN_KEY))
+        if (!payload) throw new Error('sessão expirada')
         const parsedUser: AuthUser = JSON.parse(stored)
-        // Fallback: decode municipioId from JWT if missing from stored session
-        if (!parsedUser.municipioId) {
-          const token = localStorage.getItem(TOKEN_KEY)
-          if (token) {
-            const mid = decodeMunicipioIdFromToken(token)
-            if (mid) parsedUser.municipioId = mid
-          }
-        }
+        if (!parsedUser.municipioId) parsedUser.municipioId = payload.municipioId
         setUser(parsedUser)
       } catch {
         localStorage.removeItem(USER_KEY)
@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (data: LoginRequest) => {
     const response = await authApi.login(data)
+    queryClient.clear() // não reaproveita dados da conta anterior
     const authUser: AuthUser = {
       usuarioId: response.usuarioId,
       nome: response.nome,
@@ -70,12 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
+    queryClient.clear()
     setUser(null)
   }
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout, isAuthenticated: !!user }}>
-      {children}
+      {/* Espera ler a sessão: sem isso, as telas buscariam dados do município de demonstração */}
+      {loading ? null : children}
     </AuthContext.Provider>
   )
 }

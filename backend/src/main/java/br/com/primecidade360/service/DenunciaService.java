@@ -12,7 +12,9 @@ import br.com.primecidade360.repository.DenunciaRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
 import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -41,7 +43,7 @@ public class DenunciaService {
 
     public DenunciaResponse findByProtocolo(String protocolo) {
         Denuncia denuncia = denunciaRepository.findByProtocolo(protocolo)
-                .orElseThrow(() -> new RuntimeException("Denúncia não encontrada: " + protocolo));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Denúncia não encontrada"));
         DenunciaResponse response = toResponse(denuncia, true);
         // Consulta pública: o protocolo é adivinhável, então não expõe quem denunciou
         response.setNomeCidadao(null);

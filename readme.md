@@ -95,9 +95,7 @@ A aplicação estará em: **http://localhost:5173**
 
 O Vite faz proxy das chamadas `/api` para `http://localhost:8080`.
 
-### Modo offline (mock data)
-
-O frontend funciona **sem o backend** usando dados mock realistas. Basta acessar http://localhost:5173 sem o backend rodando.
+O frontend precisa do backend e do banco ligados: não há mais modo offline com dados fictícios.
 
 ### Páginas
 

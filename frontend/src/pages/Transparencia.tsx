@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FileText, TrendingDown, TrendingUp, ExternalLink } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import ErroCarregamento from '../components/ui/ErroCarregamento'
 import { useContratos, useDespesas, useReceitas } from '../hooks/useApi'
 
 function formatCurrency(value: number) {
@@ -17,9 +18,9 @@ type Tab = 'contratos' | 'despesas' | 'receitas'
 export default function Transparencia() {
   const [tab, setTab] = useState<Tab>('contratos')
 
-  const { data: contratos, isLoading: lcont } = useContratos()
-  const { data: despesas, isLoading: ldesp } = useDespesas()
-  const { data: receitas, isLoading: lrec } = useReceitas()
+  const { data: contratos, isLoading: lcont, isError: erroContratos, refetch: recarregarContratos } = useContratos()
+  const { data: despesas, isLoading: ldesp, isError: erroDespesas, refetch: recarregarDespesas } = useDespesas()
+  const { data: receitas, isLoading: lrec, isError: erroReceitas, refetch: recarregarReceitas } = useReceitas()
 
   const totalContratos = contratos?.reduce((s, c) => s + (c.valor || 0), 0) || 0
   const totalDespesas = despesas?.reduce((s, d) => s + (d.valor || 0), 0) || 0
@@ -30,6 +31,10 @@ export default function Transparencia() {
     { key: 'despesas'  as Tab, label: 'Despesas',  count: despesas?.length },
     { key: 'receitas'  as Tab, label: 'Receitas',  count: receitas?.length },
   ]
+
+  if (erroContratos || erroDespesas || erroReceitas) {
+    return <ErroCarregamento onRetry={() => { recarregarContratos(); recarregarDespesas(); recarregarReceitas() }} />
+  }
 
   return (
     <div className="space-y-5">

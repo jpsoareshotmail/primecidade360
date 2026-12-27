@@ -24,13 +24,13 @@ VALUES (
 INSERT INTO usuarios (id, nome, email, senha_hash, perfil, municipio_id, ativo)
 VALUES
     ('22222222-0000-0000-0000-000000000001', 'Administrador do Sistema', 'admin@primecidade360.com.br',
-     '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN',
+     '$2a$10$5lQv6nQjAcHDw/bso6iMpOw3SZkagw/q8tqvWWvfE97qeQ4zgZPAq', 'ADMIN',
      '11111111-0000-0000-0000-000000000001', true),
     ('22222222-0000-0000-0000-000000000002', 'Gestor Municipal', 'gestor@sjrp.sp.gov.br',
-     '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'GESTOR',
+     '$2a$10$5lQv6nQjAcHDw/bso6iMpOw3SZkagw/q8tqvWWvfE97qeQ4zgZPAq', 'GESTOR',
      '11111111-0000-0000-0000-000000000001', true),
     ('22222222-0000-0000-0000-000000000003', 'Vereador João Silva', 'joao.silva@camara.sjrp.sp.gov.br',
-     '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'VEREADOR',
+     '$2a$10$5lQv6nQjAcHDw/bso6iMpOw3SZkagw/q8tqvWWvfE97qeQ4zgZPAq', 'VEREADOR',
      '11111111-0000-0000-0000-000000000001', true);
 
 -- -------------------------------------------------------------

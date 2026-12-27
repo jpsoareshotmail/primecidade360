@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ScrollToTop from './components/ScrollToTop'
 import Layout from './components/layout/Layout'
+import RequerLogin from './components/RequerLogin'
 import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Cadastro from './pages/Cadastro'
@@ -62,26 +63,35 @@ export default function App() {
 
           {/* Área da aplicação (prefixo /app) */}
           <Route path="/app" element={<Layout />}>
-            <Route index element={<Navigate to="/app/dashboard" replace />} />
-            <Route path="dashboard"     element={<Dashboard />} />
+            {/* Abertas ao público */}
             <Route path="obras"         element={<Obras />} />
             <Route path="indicadores"   element={<Indicadores />} />
             <Route path="denuncias"     element={<Denuncias />} />
             <Route path="transparencia" element={<Transparencia />} />
             <Route path="noticias"      element={<Noticias />} />
-            <Route path="cemiterio"     element={<CemiterioApp />} />
-            <Route path="saude"         element={<SaudeApp />} />
-            <Route path="educacao"      element={<EducacaoApp />} />
-            <Route path="seguranca"     element={<SegurancaApp />} />
-            <Route path="financas"      element={<FinancasApp />} />
-            <Route path="infraestrutura" element={<InfraestruturaApp />} />
-            <Route path="meio-ambiente" element={<MeioAmbienteApp />} />
-            <Route path="perfil"        element={<Perfil />} />
-            <Route path="usuarios"      element={<Usuarios />} />
-            <Route path="municipes"     element={<Municipes />} />
-            <Route path="empresas"      element={<Empresas />} />
-            <Route path="imoveis"       element={<Imoveis />} />
-            <Route path="notificacoes"  element={<Notificacoes />} />
+
+            {/* Qualquer usuário logado */}
+            <Route element={<RequerLogin />}>
+              <Route path="perfil"        element={<Perfil />} />
+            </Route>
+
+            {/* Equipe da prefeitura */}
+            <Route element={<RequerLogin interno />}>
+              <Route index element={<Navigate to="/app/dashboard" replace />} />
+              <Route path="dashboard"     element={<Dashboard />} />
+              <Route path="cemiterio"     element={<CemiterioApp />} />
+              <Route path="saude"         element={<SaudeApp />} />
+              <Route path="educacao"      element={<EducacaoApp />} />
+              <Route path="seguranca"     element={<SegurancaApp />} />
+              <Route path="financas"      element={<FinancasApp />} />
+              <Route path="infraestrutura" element={<InfraestruturaApp />} />
+              <Route path="meio-ambiente" element={<MeioAmbienteApp />} />
+              <Route path="usuarios"      element={<Usuarios />} />
+              <Route path="municipes"     element={<Municipes />} />
+              <Route path="empresas"      element={<Empresas />} />
+              <Route path="imoveis"       element={<Imoveis />} />
+              <Route path="notificacoes"  element={<Notificacoes />} />
+            </Route>
           </Route>
 
           {/* Redireciona rotas antigas */}

@@ -2,6 +2,7 @@ package br.com.primecidade360.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -25,10 +26,12 @@ public class AtualizacaoDenuncia {
     private Denuncia denuncia;
 
     @Enumerated(EnumType.STRING)
+    @ColumnTransformer(write = "CAST(? AS status_denuncia)")
     @Column(name = "status_anterior", length = 20, columnDefinition = "status_denuncia")
     private Denuncia.StatusDenuncia statusAnterior;
 
     @Enumerated(EnumType.STRING)
+    @ColumnTransformer(write = "CAST(? AS status_denuncia)")
     @Column(name = "status_novo", nullable = false, length = 20, columnDefinition = "status_denuncia")
     private Denuncia.StatusDenuncia statusNovo;
 

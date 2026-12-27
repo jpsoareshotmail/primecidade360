@@ -103,7 +103,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {navGroups.map((group, gi) => {
-            if (group.interno && isCidadao(user?.perfil)) return null
+            if (group.interno && (!user || isCidadao(user.perfil))) return null
             const visible = group.items.filter(
               item => !item.adminOnly || ['ADMIN', 'PREFEITO', 'VICE_PREFEITO', 'SECRETARIO'].includes(user?.perfil ?? '')
             )

@@ -62,9 +62,9 @@ export default function SectorPage({ cfg }: { cfg: SectorConfig }) {
                 className="inline-flex items-center justify-center gap-2 bg-white text-slate-900 font-bold px-7 py-3.5 rounded-xl text-sm hover:bg-white/90 transition-all shadow-lg">
                 Começar gratuitamente <ArrowRight size={16} />
               </Link>
-              <Link to="/app/dashboard"
+              <Link to="/contato"
                 className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold px-7 py-3.5 rounded-xl text-sm transition-all">
-                Ver demonstração <ChevronRight size={16} />
+                Agendar demonstração <ChevronRight size={16} />
               </Link>
             </div>
           </div>

@@ -25,11 +25,14 @@ function FormNovaDenuncia() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const result = await mutation.mutateAsync({
-      ...form,
-      municipioId: user?.municipioId ?? DEMO_MUNICIPIO_ID,
-    })
-    setSuccess(result)
+    try {
+      setSuccess(await mutation.mutateAsync({
+        ...form,
+        municipioId: user?.municipioId ?? DEMO_MUNICIPIO_ID,
+      }))
+    } catch {
+      // o erro aparece abaixo do formulário, que continua preenchido
+    }
   }
 
   if (success) {
@@ -82,6 +85,12 @@ function FormNovaDenuncia() {
           <input type="email" className="input" placeholder="para receber atualizações" value={form.emailCidadao} onChange={e => setForm(f => ({ ...f, emailCidadao: e.target.value }))} />
         </div>
       </div>
+      {mutation.isError && (
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+          Sua denúncia <strong>não foi registrada</strong>. Os dados continuam preenchidos: tente enviar novamente.
+        </div>
+      )}
+
       <button type="submit" disabled={mutation.isPending} className="btn-primary w-full">
         {mutation.isPending ? 'Enviando...' : 'Registrar Denúncia'}
       </button>
@@ -90,6 +99,7 @@ function FormNovaDenuncia() {
 }
 
 function AcompanharDenuncia() {
+  const [erro, setErro] = useState(false)
   const [protocolo, setProtocolo] = useState('')
   const [denuncia, setDenuncia] = useState<DenunciaResponse | null | 'not_found'>(null)
   const [loading, setLoading] = useState(false)
@@ -98,9 +108,14 @@ function AcompanharDenuncia() {
     if (!protocolo.trim()) return
     setLoading(true)
     setDenuncia(null)
-    const result = await denunciaApi.getByProtocolo(protocolo.trim().toUpperCase())
-    setDenuncia(result || 'not_found')
-    setLoading(false)
+    setErro(false)
+    try {
+      setDenuncia(await denunciaApi.getByProtocolo(protocolo.trim().toUpperCase()) ?? 'not_found')
+    } catch {
+      setErro(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const statusIcon: Record<string, React.ReactNode> = {
@@ -128,6 +143,12 @@ function AcompanharDenuncia() {
       </div>
 
       {loading && <LoadingSpinner size="sm" />}
+
+      {erro && (
+        <p role="alert" className="text-center py-6 text-sm text-red-600">
+          Não foi possível consultar agora. Tente novamente em instantes.
+        </p>
+      )}
 
       {denuncia === 'not_found' && (
         <div className="text-center py-6 text-slate-400">

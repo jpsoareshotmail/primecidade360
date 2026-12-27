@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Search, X, DollarSign, User, MapPin, Calendar, Building2 } from 'lucide-react'
 import { ObraStatusBadge } from '../components/ui/StatusBadge'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import ErroCarregamento from '../components/ui/ErroCarregamento'
 import { useObras } from '../hooks/useApi'
 import type { ObraResponse, StatusObra } from '../types'
 
@@ -98,7 +99,7 @@ export default function Obras() {
   const [busca, setBusca] = useState('')
   const [selectedObra, setSelectedObra] = useState<ObraResponse | null>(null)
 
-  const { data: obras, isLoading } = useObras(status || undefined)
+  const { data: obras, isLoading, isError, refetch } = useObras(status || undefined)
 
   const filteredObras = (obras || []).filter(o =>
     !busca || o.titulo.toLowerCase().includes(busca.toLowerCase()) ||
@@ -133,6 +134,8 @@ export default function Obras() {
 
       {isLoading ? (
         <LoadingSpinner />
+      ) : isError ? (
+        <ErroCarregamento onRetry={refetch} />
       ) : (
         <>
           <p className="text-sm text-slate-500">{filteredObras.length} obra(s) encontrada(s)</p>

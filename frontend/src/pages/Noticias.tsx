@@ -1,5 +1,6 @@
 import { Calendar, Tag, Newspaper } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import ErroCarregamento from '../components/ui/ErroCarregamento'
 import { useNoticias } from '../hooks/useApi'
 import { useState } from 'react'
 import type { NoticiaResponse } from '../types'
@@ -39,10 +40,11 @@ function NoticiaModal({ noticia, onClose }: { noticia: NoticiaResponse; onClose:
 }
 
 export default function Noticias() {
-  const { data: noticias, isLoading } = useNoticias()
+  const { data: noticias, isLoading, isError, refetch } = useNoticias()
   const [selected, setSelected] = useState<NoticiaResponse | null>(null)
 
   if (isLoading) return <LoadingSpinner size="lg" />
+  if (isError) return <ErroCarregamento onRetry={refetch} />
 
   const lista = noticias || []
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
 import { Eye, EyeOff, LogIn, CheckCircle, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import cityHeroSvg from '../assets/city-hero.svg'
@@ -10,11 +10,15 @@ export default function Login() {
   const [senha, setSenha] = useState('')
   const [showSenha, setShowSenha] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [searchParams] = useSearchParams()
+  const [error, setError] = useState(
+    searchParams.get('sessao') === 'expirada' ? 'Sua sessão expirou. Entre novamente.' : ''
+  )
   const [emailReady, setEmailReady] = useState(false)
   const [senhaReady, setSenhaReady] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -22,7 +26,7 @@ export default function Login() {
     setLoading(true)
     try {
       await login({ email, senha })
-      navigate('/app/dashboard')
+      navigate((location.state as { de?: string } | null)?.de ?? '/app/dashboard', { replace: true })
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number; data?: { codigo?: string } } })?.response?.status
       const codigo = (err as { response?: { data?: { codigo?: string } } })?.response?.data?.codigo
@@ -30,7 +34,9 @@ export default function Login() {
         navigate(`/ativar/reenviar?email=${encodeURIComponent(email)}`)
         return
       }
-      setError('E-mail ou senha inválidos. Verifique suas credenciais e tente novamente.')
+      setError(status === 401
+        ? 'E-mail ou senha inválidos. Verifique suas credenciais e tente novamente.'
+        : 'Não foi possível entrar agora. Tente novamente em instantes.')
     } finally {
       setLoading(false)
     }
@@ -238,9 +244,9 @@ export default function Login() {
                 className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">
                 Registrar Denúncia
               </Link>
-              <Link to="/"
+              <Link to="/app/transparencia"
                 className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">
-                Ver Dashboard
+                Ver Transparência
               </Link>
             </div>
           </div>

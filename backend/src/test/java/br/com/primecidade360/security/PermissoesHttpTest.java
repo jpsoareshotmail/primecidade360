@@ -67,7 +67,7 @@ class PermissoesHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/municipes", "/api/v1/dashboard/summary", "/api/v1/notificacoes"})
     void visitanteNaoAcessaDadosInternos(String rota) throws Exception {
-        mvc.perform(get(rota).param("municipioId", CIDADE_A.toString())).andExpect(status().isForbidden());
+        mvc.perform(get(rota).param("municipioId", CIDADE_A.toString())).andExpect(status().isUnauthorized());
     }
 
     @Test

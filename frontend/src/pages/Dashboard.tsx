@@ -1,9 +1,9 @@
 import { Building2, FileText, AlertTriangle, DollarSign, TrendingUp, Newspaper, CheckCircle, Users, Store, Home, Receipt, Clock } from 'lucide-react'
 import KPICard from '../components/ui/KPICard'
 import BarChart from '../components/charts/BarChart'
-import LineChart from '../components/charts/LineChart'
 import PieChart from '../components/charts/PieChart'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import ErroCarregamento from '../components/ui/ErroCarregamento'
 import { ObraStatusBadge } from '../components/ui/StatusBadge'
 import { useDashboardSummary, useObras, useDenuncias, useNoticias, useIndicadoresPorCategoria } from '../hooks/useApi'
 
@@ -14,16 +14,17 @@ function formatCurrency(value: number) {
 }
 
 export default function Dashboard() {
-  const { data: summary, isLoading: loadingSummary } = useDashboardSummary()
+  const { data: summary, isLoading: loadingSummary, isError, refetch } = useDashboardSummary()
   const { data: obras } = useObras()
   const { data: denuncias } = useDenuncias()
   const { data: noticias } = useNoticias()
   const { data: indicadores } = useIndicadoresPorCategoria()
 
   if (loadingSummary) return <LoadingSpinner size="lg" />
+  if (isError || !summary) return <ErroCarregamento onRetry={refetch} />
 
   const obrasByStatus = [
-    { status: 'Planejadas',    value: summary?.obrasParalisadas ? (summary.totalObras - summary.obrasEmExecucao - summary.obrasConcluidas - summary.obrasParalisadas) : 0, fill: '#3b82f6' },
+    { status: 'Planejadas',    value: summary.totalObras - summary.obrasEmExecucao - summary.obrasConcluidas - summary.obrasParalisadas, fill: '#3b82f6' },
     { status: 'Em Execução',   value: summary?.obrasEmExecucao || 0,   fill: '#f59e0b' },
     { status: 'Concluídas',    value: summary?.obrasConcluidas || 0,   fill: '#10b981' },
     { status: 'Paralisadas',   value: summary?.obrasParalisadas || 0,  fill: '#ef4444' },
@@ -31,15 +32,12 @@ export default function Dashboard() {
 
   const barData = obrasByStatus.map(o => ({ status: o.status, Obras: o.value }))
 
-  // Evolução de indicadores
-  const lineData = [
-    { mes: 'Nov', Saúde: 91.8, Educação: 98.2, Segurança: 10.1 },
-    { mes: 'Dez', Saúde: 92.3, Educação: 97.5, Segurança: 9.8  },
-    { mes: 'Jan', Saúde: 92.5, Educação: 97.2, Segurança: 9.5  },
-    { mes: 'Fev', Saúde: 93.0, Educação: 97.5, Segurança: 9.2  },
-    { mes: 'Mar', Saúde: 93.4, Educação: 97.8, Segurança: 9.0  },
-    { mes: 'Abr', Saúde: 93.8, Educação: 97.9, Segurança: 8.7  },
-  ]
+  const indicadoresPorArea = (indicadores ?? []).map(cat => ({
+    area: cat.categoriaNome.replace(/_/g, ' '),
+    'Na meta': cat.indicadoresAcimaMetа,
+    'Fora da meta': cat.totalIndicadores - cat.indicadoresAcimaMetа,
+  }))
+  const totalIndicadores = (indicadores ?? []).reduce((soma, cat) => soma + cat.totalIndicadores, 0)
 
   const denunciasByCategoria = denuncias
     ? Object.entries(
@@ -167,7 +165,6 @@ export default function Dashboard() {
           icon={<CheckCircle size={20} className="text-green-700" />}
           iconBg="bg-green-100"
           color="text-green-700"
-          trend={2.5}
         />
         <KPICard
           title="Denúncias Abertas"
@@ -176,7 +173,6 @@ export default function Dashboard() {
           icon={<AlertTriangle size={20} className="text-amber-600" />}
           iconBg="bg-amber-100"
           color="text-amber-700"
-          trend={-8.3}
         />
         <KPICard
           title="Total Contratos"
@@ -189,20 +185,18 @@ export default function Dashboard() {
         <KPICard
           title="Indicadores na Meta"
           value={totalIndicadoresAcimaMeta}
-          subtitle="de 21 indicadores"
+          subtitle={`de ${totalIndicadores} indicadores`}
           icon={<TrendingUp size={20} className="text-blue-700" />}
           iconBg="bg-blue-100"
           color="text-blue-700"
-          trend={5.0}
         />
         <KPICard
           title="Receita do Mês"
           value={formatCurrency(summary?.receitaMes || 0)}
-          subtitle="abril 2025"
+          subtitle={new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
           icon={<DollarSign size={20} className="text-emerald-700" />}
           iconBg="bg-emerald-100"
           color="text-emerald-700"
-          trend={3.2}
         />
       </div>
 
@@ -219,17 +213,22 @@ export default function Dashboard() {
         </div>
 
         <div className="card xl:col-span-1">
-          <h3 className="text-sm font-semibold text-slate-700 mb-4">Evolução de Indicadores (6 meses)</h3>
-          <LineChart
-            data={lineData}
-            lines={[
-              { key: 'Saúde',    name: 'Saúde (%)',    color: '#ef4444' },
-              { key: 'Educação', name: 'Vacinação (%)', color: '#3b82f6' },
-              { key: 'Segurança', name: 'Homicídios',   color: '#f59e0b' },
-            ]}
-            xKey="mes"
-            height={220}
-          />
+          <h3 className="text-sm font-semibold text-slate-700 mb-4">Indicadores por Área</h3>
+          {indicadoresPorArea.length > 0 ? (
+            <BarChart
+              data={indicadoresPorArea}
+              bars={[
+                { key: 'Na meta', name: 'Na meta', color: '#10b981' },
+                { key: 'Fora da meta', name: 'Fora da meta', color: '#f59e0b' },
+              ]}
+              xKey="area"
+              height={220}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-44 text-slate-400 text-sm">
+              Sem dados disponíveis
+            </div>
+          )}
         </div>
 
         <div className="card">

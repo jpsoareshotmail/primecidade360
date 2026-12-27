@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TrendingUp, TrendingDown, Target, Heart, GraduationCap, Shield, DollarSign, Building2, Leaf, BarChart3 } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import ErroCarregamento from '../components/ui/ErroCarregamento'
 import LineChart from '../components/charts/LineChart'
 import { useIndicadoresPorCategoria, useIndicadorHistorico } from '../hooks/useApi'
 import type { IndicadorCategoriaResponse, IndicadorResponse } from '../types'
@@ -112,11 +113,12 @@ export default function Indicadores() {
   const [activeTab, setActiveTab] = useState(0)
   const [selectedIndicador, setSelectedIndicador] = useState<IndicadorResponse | null>(null)
 
-  const { data: cats = [], isLoading } = useIndicadoresPorCategoria()
+  const { data: cats = [], isLoading, isError, refetch } = useIndicadoresPorCategoria()
 
   const activeCat = cats[activeTab] ?? cats[0]
 
   if (isLoading) return <LoadingSpinner />
+  if (isError) return <ErroCarregamento onRetry={refetch} />
 
   if (!activeCat) return (
     <div className="flex flex-col items-center justify-center py-24 text-slate-400">
