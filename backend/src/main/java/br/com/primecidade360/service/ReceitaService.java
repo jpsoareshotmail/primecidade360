@@ -49,7 +49,7 @@ public class ReceitaService {
     public ReceitaResponse criar(ReceitaRequest req) {
         acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
-                .orElseThrow(() -> new IllegalArgumentException("Municipio nao encontrado: " + req.getMunicipioId()));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         Receita receita = Receita.builder()
                 .municipio(municipio)
@@ -66,13 +66,13 @@ public class ReceitaService {
     @Transactional
     public ReceitaResponse atualizar(UUID id, ReceitaRequest req) {
         Receita receita = receitaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Receita nao encontrada: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Receita não encontrada"));
         acesso.exigir(receita.getMunicipio());
 
         if (req.getMunicipioId() != null && !req.getMunicipioId().equals(receita.getMunicipio().getId())) {
             acesso.exigir(req.getMunicipioId());
             Municipio municipio = municipioRepository.findById(req.getMunicipioId())
-                    .orElseThrow(() -> new IllegalArgumentException("Municipio nao encontrado: " + req.getMunicipioId()));
+                    .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
             receita.setMunicipio(municipio);
         }
 
@@ -88,7 +88,7 @@ public class ReceitaService {
     @Transactional
     public void remover(UUID id) {
         Receita receita = receitaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Receita nao encontrada: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Receita não encontrada"));
         acesso.exigir(receita.getMunicipio());
         receitaRepository.delete(receita);
     }

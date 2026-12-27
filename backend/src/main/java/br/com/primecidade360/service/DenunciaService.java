@@ -54,7 +54,7 @@ public class DenunciaService {
     @Transactional
     public DenunciaResponse create(DenunciaRequest request) {
         Municipio municipio = municipioRepository.findById(request.getMunicipioId())
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         Bairro bairro = null;
         if (request.getBairroId() != null) {

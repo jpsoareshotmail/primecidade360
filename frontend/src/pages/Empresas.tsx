@@ -290,7 +290,7 @@ export default function Empresas() {
       }
       setShowForm(false); loadStats()
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      const msg = (err as { response?: { data?: { erro?: string } } })?.response?.data?.erro
       setFormError(msg ?? 'Erro ao salvar. Verifique os dados e tente novamente.')
     } finally { setSubmitting(false) }
   }
@@ -340,7 +340,7 @@ export default function Empresas() {
       }
       setShowImpostoForm(false); loadImpostos(showDetail!.id)
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      const msg = (err as { response?: { data?: { erro?: string } } })?.response?.data?.erro
       setImpostoFormError(msg ?? 'Erro ao salvar lançamento.')
     } finally { setImpostoSubmitting(false) }
   }

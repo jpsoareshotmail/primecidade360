@@ -6,7 +6,7 @@ Plataforma de inteligência municipal com visão  da cidade. Gerencia obras, ind
 
 ```
 primecidade360/
-├── database/          # Scripts SQL e Docker Compose para PostgreSQL
+├── database/          # Docker Compose e dados de demonstração
 ├── backend/           # API REST em Spring Boot 3.2 + Java 21
 └── frontend/          # SPA React + Vite + TypeScript + Tailwind CSS
 ```
@@ -21,34 +21,45 @@ primecidade360/
 
 ## 1. Banco de Dados
 
-```bash
-cd database
-docker-compose up -d
-```
-
-O PostgreSQL iniciará na porta **5432** com:
-- Database: `primecidade360`
-- Usuário: `primecidade360`
-- Senha: `primecidade360@2024`
-
-Os scripts SQL são executados automaticamente na ordem:
-1. `01_schema.sql` — extensões e schema
-2. `02_tables.sql` — tabelas
-3. `03_indexes.sql` — índices
-4. `04_seed_data.sql` — dados de São José do Rio Preto
-
----
-
-## 2. Backend (Spring Boot)
-
-Na primeira vez, crie o arquivo de configuração e preencha as senhas e a chave JWT:
+Crie primeiro o arquivo de configuração e preencha as senhas e a chave JWT:
 
 ```bash
 cd backend
 cp -n .env.example .env
 ```
 
-Depois, inicie a API a partir da pasta `backend`:
+Com Docker, suba um PostgreSQL vazio na porta **5432**, com o usuário e a senha do `.env`:
+
+```bash
+cd ../database
+docker compose --env-file ../backend/.env up -d
+```
+
+Sem Docker, crie um banco vazio chamado `primecidade360`.
+
+As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V4__descricao.sql`) e não edite os que já foram aplicados.
+
+### Dados de demonstração (opcional)
+
+Só em ambiente de desenvolvimento, pois criam usuários com senha conhecida. Depois de iniciar o backend uma vez, na pasta `database`:
+
+```bash
+for f in demo/*.sql; do psql -h localhost -U postgres -d primecidade360 -v ON_ERROR_STOP=1 -f "$f" || break; done
+```
+
+### Banco que já existia antes do Flyway
+
+1. Faça um backup com `pg_dump`.
+2. No `backend/.env`, use `FLYWAY_ENABLED=true` e `FLYWAY_BASELINE=true` e inicie o backend. Ele cria a tabela `flyway_schema_history` e marca as migrações até a V3 como aplicadas, sem executá-las.
+3. Volte `FLYWAY_BASELINE` para `false`.
+
+A pasta `database/antigo` guarda os scripts anteriores só para consulta.
+
+---
+
+## 2. Backend (Spring Boot)
+
+Com o `backend/.env` preenchido, inicie a API a partir da pasta `backend`:
 
 ```bash
 mvn spring-boot:run
@@ -74,7 +85,7 @@ Swagger UI: **http://localhost:8080/swagger-ui.html**
 | GET | `/api/v1/transparencia/receitas` | Receitas |
 | GET | `/api/v1/noticias` | Notícias publicadas |
 
-### Credenciais de teste
+### Credenciais de teste (só com os dados de demonstração)
 
 | Email | Senha | Perfil |
 |-------|-------|--------|
@@ -113,9 +124,7 @@ O frontend precisa do backend e do banco ligados: não há mais modo offline com
 
 ## Município de Demonstração
 
-**São José do Rio Preto - SP**
-- Código IBGE: 3549805
-- População: ~469.000 habitantes
+**Primavera do Planalto - SP** (fictício)
 - ID no sistema: `11111111-0000-0000-0000-000000000001`
 
 ## Tecnologias

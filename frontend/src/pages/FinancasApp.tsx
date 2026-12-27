@@ -52,8 +52,6 @@ interface ArrecadacaoStats {
 }
 
 interface BoletoResponse {
-  nossoNumero: string
-  linhaDigitavel: string
   beneficiario: string
   pagador: string
   cpfCnpjPagador: string
@@ -63,13 +61,16 @@ interface BoletoResponse {
   dataDocumento: string
   dataVencimento: string
   valor: number
-  localPagamento: string
+  aviso: string
   origem: string
   impostoId: string
 }
 
 type SubView = null | 'arrecadacao'
 type ArrecadacaoTab = 'receitas' | 'pendentes' | 'pagos'
+
+const mensagemErro = (err: unknown, padrao: string) =>
+  (err as { response?: { data?: { erro?: string } } })?.response?.data?.erro ?? padrao
 
 const FALLBACK_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 const CATEGORIAS = ['IPTU', 'ISS', 'ITBI', 'FPM', 'ICMS', 'FUNDEB', 'SUS', 'FNAS', 'CIDE', 'Taxas', 'Outras']
@@ -80,7 +81,7 @@ const FEATURES = [
     slug: 'arrecadacao',
     icon: TrendingUp,
     title: 'Receitas e Arrecadação',
-    desc: 'Acompanhe em tempo real a arrecadação de ISS, IPTU, ITBI, transferências e outros tributos. Liste todos os impostos pendentes e pagos com geração de boleto.',
+    desc: 'Acompanhe em tempo real a arrecadação de ISS, IPTU, ITBI, transferências e outros tributos. Liste todos os impostos pendentes e pagos com emissão de demonstrativo de débito.',
     action: 'arrecadacao' as SubView,
   },
   {
@@ -334,7 +335,7 @@ export default function FinancasApp() {
   useEffect(() => {
     if (subView !== 'arrecadacao') return
     if (tab === 'receitas') loadReceitas()
-    if (tab === 'pendentes') loadImpostos('PENDENTE')
+    if (tab === 'pendentes') loadImpostos('EM_ABERTO')
     if (tab === 'pagos') loadImpostos('PAGO')
   }, [subView, tab, loadReceitas, loadImpostos])
 
@@ -386,7 +387,7 @@ export default function FinancasApp() {
     try {
       const r = await api.post<BoletoResponse>(`/boleto/gerar?impostoId=${item.id}&origem=${item.origem}`)
       setBoleto(r.data)
-    } catch { setError('Erro ao gerar boleto') }
+    } catch (err) { setError(mensagemErro(err, 'Erro ao gerar demonstrativo')) }
     finally { setBoletoLoading(null) }
   }
   function openEmailModal(item: ArrecadacaoItem) {
@@ -399,7 +400,7 @@ export default function FinancasApp() {
     try {
       await api.post('/boleto/enviar-email', emailModal, { timeout: 30000 })
       setEmailResult('E-mail enviado com sucesso!')
-    } catch { setEmailResult('Erro ao enviar e-mail. Verifique o servidor de e-mail.') }
+    } catch (err) { setEmailResult('Erro: ' + mensagemErro(err, 'não foi possível enviar o e-mail')) }
     finally { setEmailSending(false) }
   }
 
@@ -432,7 +433,7 @@ export default function FinancasApp() {
             <h1 className="text-xl font-bold text-gray-900">Receitas e Arrecadação</h1>
             <p className="text-sm text-gray-500">Impostos pendentes, pagos e receitas municipais</p>
           </div>
-          <button onClick={() => { loadStats(); if (tab === 'receitas') loadReceitas(); else loadImpostos(tab === 'pendentes' ? 'PENDENTE' : 'PAGO') }}
+          <button onClick={() => { loadStats(); if (tab === 'receitas') loadReceitas(); else loadImpostos(tab === 'pendentes' ? 'EM_ABERTO' : 'PAGO') }}
             className="ml-auto flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700">
             <RefreshCw className="w-4 h-4" /> Atualizar
           </button>
@@ -450,7 +451,7 @@ export default function FinancasApp() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { icon: CheckCircle, cls: 'bg-green-100', icls: 'text-green-600', label: 'Arrecadado', val: fmtCurrency(stats.somaPago), sub: `${stats.totalPago} pagos` },
-              { icon: Clock, cls: 'bg-yellow-100', icls: 'text-yellow-600', label: 'A Receber', val: fmtCurrency(stats.somaPendente), sub: `${stats.totalPendente} pendentes` },
+              { icon: Clock, cls: 'bg-yellow-100', icls: 'text-yellow-600', label: 'A Receber', val: fmtCurrency(stats.somaPendente), sub: `${stats.totalPendente + stats.totalVencido} pendentes` },
               { icon: Ban, cls: 'bg-red-100', icls: 'text-red-600', label: 'Vencidos', val: String(stats.totalVencido), sub: 'impostos vencidos' },
               { icon: TrendingUp, cls: 'bg-blue-100', icls: 'text-blue-600', label: 'Total Pago', val: String(stats.totalPago), sub: 'registros' },
             ].map(s => (
@@ -609,7 +610,7 @@ export default function FinancasApp() {
                               <div className="flex items-center gap-1.5 justify-center">
                                 <button data-editar onClick={() => gerarBoleto(item)} disabled={boletoLoading === item.id}
                                   className="flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 transition-colors disabled:opacity-60">
-                                  {boletoLoading === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}Boleto
+                                  {boletoLoading === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}Demonstrativo
                                 </button>
                                 <button data-editar onClick={() => openEmailModal(item)}
                                   className="flex items-center gap-1 px-2.5 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700 transition-colors">
@@ -696,21 +697,20 @@ export default function FinancasApp() {
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setBoleto(null) }}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
               <div className="flex items-center justify-between p-5 border-b border-gray-200">
-                <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-blue-600" /><h2 className="text-lg font-semibold text-gray-900">Boleto Bancário</h2></div>
+                <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-blue-600" /><h2 className="text-lg font-semibold text-gray-900">Demonstrativo de Débito</h2></div>
                 <button onClick={() => setBoleto(null)} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
               </div>
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-sm">
-                  {[['Nosso Número', boleto.nossoNumero], ['Tipo', boleto.tipo], ['Pagador', boleto.pagador], ['CPF/CNPJ', boleto.cpfCnpjPagador], ['Beneficiário', boleto.beneficiario], ['Vencimento', fmtDate(boleto.dataVencimento)]].map(([l, v]) => (
+                  {[['Tipo', boleto.tipo], ['Pagador', boleto.pagador], ['CPF/CNPJ', boleto.cpfCnpjPagador], ['Beneficiário', boleto.beneficiario], ['Vencimento', fmtDate(boleto.dataVencimento)]].map(([l, v]) => (
                     <div key={l}><p className="text-xs text-gray-400">{l}</p><p className="font-medium text-gray-800 truncate">{v}</p></div>
                   ))}
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Linha Digitável</p>
-                  <p className="font-mono text-sm font-semibold tracking-wide text-gray-900 break-all">{boleto.linhaDigitavel}</p>
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                  <p className="text-sm font-semibold text-amber-800">{boleto.aviso}</p>
                 </div>
                 <div className="flex items-center justify-between border-t pt-3">
-                  <p className="text-xs text-gray-400">{boleto.localPagamento}</p>
+                  <p className="text-xs text-gray-400">Valor em aberto</p>
                   <p className="text-xl font-bold text-gray-900">{fmtCurrency(boleto.valor)}</p>
                 </div>
               </div>
@@ -732,7 +732,7 @@ export default function FinancasApp() {
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget && !emailSending) setEmailModal(null) }}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
               <div className="flex items-center justify-between p-5 border-b border-gray-200">
-                <div className="flex items-center gap-2"><Mail className="w-5 h-5 text-emerald-600" /><h2 className="text-lg font-semibold text-gray-900">Enviar Boleto</h2></div>
+                <div className="flex items-center gap-2"><Mail className="w-5 h-5 text-emerald-600" /><h2 className="text-lg font-semibold text-gray-900">Enviar Demonstrativo</h2></div>
                 <button onClick={() => setEmailModal(null)} disabled={emailSending} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
               </div>
               <div className="p-5 space-y-4">

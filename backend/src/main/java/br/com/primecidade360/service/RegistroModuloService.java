@@ -58,7 +58,7 @@ public class RegistroModuloService {
     @Transactional
     public RegistroModuloResponse atualizar(UUID id, RegistroModuloRequest request) {
         RegistroModulo registro = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Registro não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Registro não encontrado"));
         acesso.exigir(registro.getMunicipioId());
         registro.setTitulo(request.getTitulo());
         registro.setStatus(request.getStatus());

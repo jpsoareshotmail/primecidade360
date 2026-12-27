@@ -14,7 +14,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/boleto")
 @RequiredArgsConstructor
-@Tag(name = "Boleto", description = "Geracao e envio de boletos bancarios")
+@Tag(name = "Boleto", description = "Demonstrativos de débito (sem integração bancária)")
 public class BoletoController {
 
     private final BoletoService service;

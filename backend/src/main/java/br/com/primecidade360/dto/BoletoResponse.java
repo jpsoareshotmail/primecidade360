@@ -10,11 +10,7 @@ import java.util.UUID;
 @Data
 @Builder
 public class BoletoResponse {
-    private String nossoNumero;
-    private String linhaDigitavel;
-    private String codigoBarras;
     private String beneficiario;
-    private String cnpjBeneficiario;
     private String pagador;
     private String cpfCnpjPagador;
     private String emailPagador;
@@ -23,7 +19,7 @@ public class BoletoResponse {
     private LocalDate dataDocumento;
     private LocalDate dataVencimento;
     private BigDecimal valor;
-    private String localPagamento;
+    private String aviso;
     private String origem;       // "PF" | "PJ"
     private UUID impostoId;
 }

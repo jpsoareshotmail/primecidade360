@@ -7,7 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,158 +25,94 @@ import java.util.UUID;
 @Slf4j
 public class ArrecadacaoService {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate jdbc;
     private final AcessoMunicipio acesso;
 
-    private static final String SQL_DATA = """
-            SELECT 'PF' AS origem, im.id, m.nome, m.cpf AS documento, m.email,
-                   im.tipo, im.descricao, im.competencia, im.vencimento,
-                   im.valor, im.status, im.data_pagamento, im.valor_pago
-            FROM impostos_municipe im
-            JOIN municipes m ON m.id = im.municipe_id
-            WHERE im.municipio_id = ?::uuid
-              AND (? = '' OR im.status = ?)
-              AND (? = '' OR im.tipo = ?)
-            UNION ALL
-            SELECT 'PJ', ie.id, e.razao_social, e.cnpj, COALESCE(mr.email,''),
-                   ie.tipo, ie.descricao, ie.competencia, ie.vencimento,
-                   ie.valor, ie.status, ie.data_pagamento, ie.valor_pago
-            FROM impostos_empresa ie
-            JOIN empresas e ON e.id = ie.empresa_id
-            LEFT JOIN municipes mr ON mr.id = e.municipe_id
-            WHERE ie.municipio_id = ?::uuid
-              AND (? = '' OR ie.status = ?)
-              AND (? = '' OR ie.tipo = ?)
-            ORDER BY vencimento DESC
-            LIMIT ? OFFSET ?
+    /** Todos os impostos (PF e PJ) do município, já com VENCIDO calculado pela data. */
+    private static final String IMPOSTOS = """
+            WITH impostos AS (
+              SELECT 'PF' AS origem, im.id, m.nome, m.cpf AS documento, m.email,
+                     im.tipo, im.descricao, im.competencia, im.vencimento, im.valor, im.data_pagamento, im.valor_pago,
+                     CASE WHEN im.status = 'PENDENTE' AND im.vencimento < :hoje THEN 'VENCIDO' ELSE im.status END AS status
+              FROM impostos_municipe im
+              JOIN municipes m ON m.id = im.municipe_id
+              WHERE im.municipio_id = :municipioId
+              UNION ALL
+              SELECT 'PJ', ie.id, e.razao_social, e.cnpj, COALESCE(mr.email, ''),
+                     ie.tipo, ie.descricao, ie.competencia, ie.vencimento, ie.valor, ie.data_pagamento, ie.valor_pago,
+                     CASE WHEN ie.status = 'PENDENTE' AND ie.vencimento < :hoje THEN 'VENCIDO' ELSE ie.status END
+              FROM impostos_empresa ie
+              JOIN empresas e ON e.id = ie.empresa_id
+              LEFT JOIN municipes mr ON mr.id = e.municipe_id
+              WHERE ie.municipio_id = :municipioId
+            )
             """;
 
-    private static final String SQL_COUNT = """
-            SELECT COUNT(*) FROM (
-              SELECT im.id
-              FROM impostos_municipe im
-              WHERE im.municipio_id = ?::uuid
-                AND (? = '' OR im.status = ?)
-                AND (? = '' OR im.tipo = ?)
-              UNION ALL
-              SELECT ie.id
-              FROM impostos_empresa ie
-              WHERE ie.municipio_id = ?::uuid
-                AND (? = '' OR ie.status = ?)
-                AND (? = '' OR ie.tipo = ?)
-            ) t
+    /** EM_ABERTO reúne pendentes e vencidos. */
+    private static final String FILTRO = """
+            FROM impostos
+            WHERE (:status = '' OR status = :status OR (:status = 'EM_ABERTO' AND status IN ('PENDENTE', 'VENCIDO')))
+              AND (:tipo = '' OR tipo = :tipo)
             """;
 
     @Transactional(readOnly = true)
     public Page<ArrecadacaoItemResponse> listar(UUID municipioId, String status, String tipo, int page, int size) {
         acesso.exigir(municipioId);
-        String st = status == null ? "" : status;
-        String tp = tipo == null ? "" : tipo;
-        String municipioStr = municipioId.toString();
+        MapSqlParameterSource params = parametros(municipioId)
+                .addValue("status", status == null ? "" : status)
+                .addValue("tipo", tipo == null ? "" : tipo)
+                .addValue("limite", size)
+                .addValue("inicio", (long) page * size);
 
-        Long totalCount = jdbcTemplate.queryForObject(
-                SQL_COUNT,
-                Long.class,
-                municipioStr, st, st, tp, tp,
-                municipioStr, st, st, tp, tp
-        );
-        long total = totalCount == null ? 0L : totalCount;
+        Long total = jdbc.queryForObject(IMPOSTOS + "SELECT COUNT(*) " + FILTRO, params, Long.class);
+        List<ArrecadacaoItemResponse> itens = jdbc.query(
+                IMPOSTOS + "SELECT * " + FILTRO + " ORDER BY vencimento DESC, id LIMIT :limite OFFSET :inicio", params,
+                (rs, rowNum) -> ArrecadacaoItemResponse.builder()
+                        .id(UUID.fromString(rs.getString("id")))
+                        .origem(rs.getString("origem"))
+                        .nomeProprietario(rs.getString("nome"))
+                        .documento(rs.getString("documento"))
+                        .email(rs.getString("email"))
+                        .tipo(rs.getString("tipo"))
+                        .descricao(rs.getString("descricao"))
+                        .competencia(toLocalDate(rs.getDate("competencia")))
+                        .vencimento(toLocalDate(rs.getDate("vencimento")))
+                        .valor(rs.getBigDecimal("valor"))
+                        .status(rs.getString("status"))
+                        .dataPagamento(toLocalDate(rs.getDate("data_pagamento")))
+                        .valorPago(rs.getBigDecimal("valor_pago"))
+                        .build());
 
-        List<ArrecadacaoItemResponse> items = jdbcTemplate.query(
-                SQL_DATA,
-                ps -> {
-                    ps.setString(1, municipioStr);
-                    ps.setString(2, st);
-                    ps.setString(3, st);
-                    ps.setString(4, tp);
-                    ps.setString(5, tp);
-                    ps.setString(6, municipioStr);
-                    ps.setString(7, st);
-                    ps.setString(8, st);
-                    ps.setString(9, tp);
-                    ps.setString(10, tp);
-                    ps.setInt(11, size);
-                    ps.setInt(12, page * size);
-                },
-                (rs, rowNum) -> {
-                    LocalDate vencimento = toLocalDate(rs.getDate("vencimento"));
-                    String dbStatus = rs.getString("status");
-                    String effectiveStatus = dbStatus;
-                    if ("PENDENTE".equals(dbStatus) && vencimento != null && vencimento.isBefore(LocalDate.now())) {
-                        effectiveStatus = "VENCIDO";
-                    }
-                    return ArrecadacaoItemResponse.builder()
-                            .id(UUID.fromString(rs.getString("id")))
-                            .origem(rs.getString("origem"))
-                            .nomeProprietario(rs.getString("nome"))
-                            .documento(rs.getString("documento"))
-                            .email(rs.getString("email"))
-                            .tipo(rs.getString("tipo"))
-                            .descricao(rs.getString("descricao"))
-                            .competencia(toLocalDate(rs.getDate("competencia")))
-                            .vencimento(vencimento)
-                            .valor(rs.getBigDecimal("valor"))
-                            .status(effectiveStatus)
-                            .dataPagamento(toLocalDate(rs.getDate("data_pagamento")))
-                            .valorPago(rs.getBigDecimal("valor_pago"))
-                            .build();
-                }
-        );
-
-        return new PageImpl<>(items, PageRequest.of(page, size), total);
+        return new PageImpl<>(itens, PageRequest.of(page, size), total == null ? 0L : total);
     }
 
+    /** totalPendente (a vencer) e totalVencido não se sobrepõem; somaPendente é tudo que está em aberto. */
     @Transactional(readOnly = true)
     public Map<String, Object> stats(UUID municipioId, int ano) {
         acesso.exigir(municipioId);
-        String mid = municipioId.toString();
-        LocalDate hoje = LocalDate.now();
-
-        long pendentePF = countByStatusAndTable("impostos_municipe", mid, "PENDENTE", false, hoje);
-        long pendentePJ = countByStatusAndTable("impostos_empresa", mid, "PENDENTE", false, hoje);
-        long totalPendente = pendentePF + pendentePJ;
-
-        long vencidoPF = countByStatusAndTable("impostos_municipe", mid, "PENDENTE", true, hoje);
-        long vencidoPJ = countByStatusAndTable("impostos_empresa", mid, "PENDENTE", true, hoje);
-        long totalVencido = vencidoPF + vencidoPJ;
-
-        long pagoPF = countByStatusAndTable("impostos_municipe", mid, "PAGO", false, hoje);
-        long pagoPJ = countByStatusAndTable("impostos_empresa", mid, "PAGO", false, hoje);
-        long totalPago = pagoPF + pagoPJ;
-
-        BigDecimal somaPagoPF = sumFieldByStatus("impostos_municipe", mid, "valor_pago", "PAGO");
-        BigDecimal somaPagoPJ = sumFieldByStatus("impostos_empresa", mid, "valor_pago", "PAGO");
-        BigDecimal somaPago = somaPagoPF.add(somaPagoPJ);
-
-        BigDecimal somaPendentePF = sumFieldByStatus("impostos_municipe", mid, "valor", "PENDENTE");
-        BigDecimal somaPendentePJ = sumFieldByStatus("impostos_empresa", mid, "valor", "PENDENTE");
-        BigDecimal somaPendente = somaPendentePF.add(somaPendentePJ);
-
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("totalPendente", totalPendente);
-        map.put("totalVencido", totalVencido);
-        map.put("totalPago", totalPago);
-        map.put("somaPago", somaPago);
-        map.put("somaPendente", somaPendente);
-        return map;
+        return jdbc.queryForObject(IMPOSTOS + """
+                SELECT COUNT(*) FILTER (WHERE status = 'PENDENTE') AS pendentes,
+                       COUNT(*) FILTER (WHERE status = 'VENCIDO')  AS vencidos,
+                       COUNT(*) FILTER (WHERE status = 'PAGO')     AS pagos,
+                       COALESCE(SUM(valor_pago) FILTER (WHERE status = 'PAGO'), 0) AS soma_pago,
+                       COALESCE(SUM(valor) FILTER (WHERE status IN ('PENDENTE', 'VENCIDO')), 0) AS soma_aberto
+                FROM impostos
+                """, parametros(municipioId), (rs, rowNum) -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("totalPendente", rs.getLong("pendentes"));
+            map.put("totalVencido", rs.getLong("vencidos"));
+            map.put("totalPago", rs.getLong("pagos"));
+            map.put("somaPago", rs.getBigDecimal("soma_pago"));
+            map.put("somaPendente", rs.getBigDecimal("soma_aberto"));
+            return map;
+        });
     }
 
-    // ── helpers ────────────────────────────────────────────────
-
-    private long countByStatusAndTable(String table, String municipioId, String status, boolean vencido, LocalDate hoje) {
-        String vencidoClause = vencido ? " AND vencimento < '" + hoje + "'" : "";
-        String sql = "SELECT COUNT(*) FROM " + table + " WHERE municipio_id = ?::uuid AND status = ?" + vencidoClause;
-        Long result = jdbcTemplate.queryForObject(sql, Long.class, municipioId, status);
-        return result == null ? 0L : result;
+    private static MapSqlParameterSource parametros(UUID municipioId) {
+        return new MapSqlParameterSource("municipioId", municipioId).addValue("hoje", Date.valueOf(LocalDate.now()));
     }
 
-    private BigDecimal sumFieldByStatus(String table, String municipioId, String field, String status) {
-        String sql = "SELECT COALESCE(SUM(" + field + "), 0) FROM " + table + " WHERE municipio_id = ?::uuid AND status = ?";
-        BigDecimal result = jdbcTemplate.queryForObject(sql, BigDecimal.class, municipioId, status);
-        return result == null ? BigDecimal.ZERO : result;
-    }
-
-    private LocalDate toLocalDate(Date sqlDate) {
+    private static LocalDate toLocalDate(Date sqlDate) {
         return sqlDate == null ? null : sqlDate.toLocalDate();
     }
 }

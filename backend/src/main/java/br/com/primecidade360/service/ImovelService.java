@@ -49,7 +49,7 @@ public class ImovelService {
     @Transactional(readOnly = true)
     public ImovelResponse buscar(UUID id) {
         Imovel imovel = imovelRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imóvel não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Imóvel não encontrado"));
         acesso.exigir(imovel.getMunicipio());
         return toResponse(imovel);
     }
@@ -58,11 +58,11 @@ public class ImovelService {
     public ImovelResponse criar(ImovelRequest req) {
         acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         String inscricao = resolverInscricao(req.getInscricao(), req.getMunicipioId(), municipio.getNome());
         imovelRepository.findByInscricao(inscricao)
-                .ifPresent(e -> { throw new RuntimeException("Inscrição já cadastrada: " + inscricao); });
+                .ifPresent(e -> { throw new ConflitoException("Inscrição já cadastrada: " + inscricao); });
 
         Imovel imovel = Imovel.builder().municipio(municipio).inscricao(inscricao).build();
         applyFields(req, imovel);
@@ -72,14 +72,14 @@ public class ImovelService {
     @Transactional
     public ImovelResponse atualizar(UUID id, ImovelRequest req) {
         Imovel imovel = imovelRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imóvel não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Imóvel não encontrado"));
         acesso.exigir(imovel.getMunicipio());
 
         String inscricao = req.getInscricao() != null && !req.getInscricao().isBlank()
                 ? req.getInscricao() : imovel.getInscricao();
         if (!inscricao.equals(imovel.getInscricao())) {
             imovelRepository.findByInscricao(inscricao)
-                    .ifPresent(e -> { throw new RuntimeException("Inscrição já cadastrada: " + inscricao); });
+                    .ifPresent(e -> { throw new ConflitoException("Inscrição já cadastrada: " + inscricao); });
             imovel.setInscricao(inscricao);
         }
 

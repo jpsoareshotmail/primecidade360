@@ -15,16 +15,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 
 @Service
@@ -40,14 +40,17 @@ public class BoletoService {
     @Value("${spring.mail.username}")
     private String remetente;
 
-    private static final Random RANDOM = new Random();
+    /** Enquanto não houver integração com um banco, o documento não pode parecer um boleto pagável. */
+    static final String AVISO = "Demonstrativo de débito, sem valor para pagamento. "
+            + "Solicite a guia oficial à prefeitura.";
 
     @Transactional(readOnly = true)
     public BoletoResponse gerarBoleto(UUID impostoId, String origem) {
         if ("PF".equalsIgnoreCase(origem)) {
             ImpostoMunicipe im = impostoMunicipeRepository.findById(impostoId)
-                    .orElseThrow(() -> new IllegalArgumentException("Imposto municipe nao encontrado: " + impostoId));
+                    .orElseThrow(() -> new NaoEncontradoException("Imposto não encontrado"));
             acesso.exigir(im.getMunicipio());
+            exigirEmAberto(im.getStatus());
             Municipe municipe = im.getMunicipe();
             String beneficiario = "Prefeitura Municipal de " + im.getMunicipio().getNome();
 
@@ -60,8 +63,9 @@ public class BoletoService {
             );
         } else {
             ImpostoEmpresa ie = impostoEmpresaRepository.findById(impostoId)
-                    .orElseThrow(() -> new IllegalArgumentException("Imposto empresa nao encontrado: " + impostoId));
+                    .orElseThrow(() -> new NaoEncontradoException("Imposto não encontrado"));
             acesso.exigir(ie.getMunicipio());
+            exigirEmAberto(ie.getStatus());
             Empresa empresa = ie.getEmpresa();
             String emailPagador = (empresa.getMunicipe() != null && empresa.getMunicipe().getEmail() != null)
                     ? empresa.getMunicipe().getEmail()
@@ -84,7 +88,10 @@ public class BoletoService {
                 ? req.getEmail()
                 : boleto.getEmailPagador();
 
-        enviarEmailAsync(boleto, destEmail, req.getImpostoId(), req.getOrigem());
+        if (destEmail == null || destEmail.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o e-mail de destino");
+        }
+        enviar(boleto, destEmail, req.getImpostoId(), req.getOrigem());
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("sent", true);
@@ -92,58 +99,38 @@ public class BoletoService {
         return result;
     }
 
-    @Async
-    public void enviarEmailAsync(BoletoResponse boleto, String destEmail, UUID impostoId, String origem) {
+    private void enviar(BoletoResponse boleto, String destEmail, UUID impostoId, String origem) {
         try {
             MimeMessage msg = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(msg, true, "UTF-8");
-            helper.setFrom(remetente, "Cidade360 - Boletos");
+            helper.setFrom(remetente, "Cidade360");
             helper.setTo(destEmail);
-            helper.setSubject("Boleto de " + boleto.getTipo() + " - " + boleto.getPagador());
+            helper.setSubject("Demonstrativo de débito de " + boleto.getTipo() + " - " + boleto.getPagador());
             helper.setText(buildEmailHtml(boleto), true);
             mailSender.send(msg);
-            log.info("Boleto enviado para {} (imposto={} origem={})", destEmail, impostoId, origem);
+            log.info("Demonstrativo enviado para {} (imposto={} origem={})", destEmail, impostoId, origem);
         } catch (Exception e) {
-            log.error("Erro ao enviar boleto para {}: {}", destEmail, e.getMessage(), e);
+            log.error("Erro ao enviar demonstrativo para {}: {}", destEmail, e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Não foi possível enviar o e-mail. Tente novamente mais tarde");
         }
     }
 
     // ── private helpers ───────────────────────────────────────
+
+    private void exigirEmAberto(String status) {
+        if ("PAGO".equals(status) || "CANCELADO".equals(status)) {
+            throw new ConflitoException("Este imposto já está pago ou cancelado");
+        }
+    }
 
     private BoletoResponse buildBoleto(UUID impostoId, String origem,
                                        String nomePagador, String documento, String email,
                                        String tipo, String descricao,
                                        LocalDate vencimento, BigDecimal valor,
                                        String beneficiario) {
-        String nossoNumero = impostoId.toString().replace("-", "").substring(0, 12);
-
-        int checkDigit = (Math.abs(nossoNumero.hashCode()) % 9) + 1;
-        String random5 = String.format("%05d", RANDOM.nextInt(100000));
-        String random6 = String.format("%06d", RANDOM.nextInt(1000000));
-        String random7 = String.format("%07d", RANDOM.nextInt(10000000));
-        String valorFormatted = String.format("%014d", valor.multiply(BigDecimal.valueOf(100)).longValue());
-
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyyMMdd");
-        String dataStr = vencimento.format(fmt);
-
-        String linhaDigitavel = String.format("34191.%s %s.%s %s.%s %d %s%s",
-                nossoNumero.substring(0, 5),
-                nossoNumero.substring(5),
-                random5,
-                random6,
-                random7,
-                checkDigit,
-                dataStr,
-                valorFormatted);
-
-        String codigoBarras = "3419" + linhaDigitavel.replace(" ", "").replace(".", "");
-
         return BoletoResponse.builder()
-                .nossoNumero(nossoNumero)
-                .linhaDigitavel(linhaDigitavel)
-                .codigoBarras(codigoBarras)
                 .beneficiario(beneficiario)
-                .cnpjBeneficiario("00.000.000/0001-00")
                 .pagador(nomePagador)
                 .cpfCnpjPagador(documento)
                 .emailPagador(email)
@@ -152,7 +139,7 @@ public class BoletoService {
                 .dataDocumento(LocalDate.now())
                 .dataVencimento(vencimento)
                 .valor(valor)
-                .localPagamento("Pagavel em qualquer banco ate o vencimento")
+                .aviso(AVISO)
                 .origem(origem)
                 .impostoId(impostoId)
                 .build();
@@ -183,7 +170,7 @@ public class BoletoService {
             + "<tr><td bgcolor=\"#1e3a5f\" align=\"center\" style=\"padding:28px 32px;background-color:#1e3a5f;\">"
             + "<p style=\"margin:0 0 8px;font-family:Arial,sans-serif;font-size:22px;font-weight:900;\">"
             + "<span style=\"color:#ffffff;\">Cidade</span><span style=\"color:#93c5fd;\">360</span></p>"
-            + "<h2 style=\"color:#ffffff;margin:0;font-size:18px;font-family:Arial,sans-serif;\">Boleto Bancario</h2>"
+            + "<h2 style=\"color:#ffffff;margin:0;font-size:18px;font-family:Arial,sans-serif;\">Demonstrativo de D&eacute;bito</h2>"
             + "<p style=\"color:#93c5fd;margin:6px 0 0;font-size:13px;font-family:Arial,sans-serif;\">"
             + escapeHtml(b.getBeneficiario()) + "</p>"
             + "</td></tr>"
@@ -194,7 +181,6 @@ public class BoletoService {
             + row("Pagador", escapeHtml(b.getPagador()))
             + row("CPF/CNPJ do Pagador", escapeHtml(b.getCpfCnpjPagador()))
             + row("Beneficiario", escapeHtml(b.getBeneficiario()))
-            + row("CNPJ do Beneficiario", "00.000.000/0001-00")
             + "</table></td></tr>"
 
             // DIVIDER
@@ -205,19 +191,16 @@ public class BoletoService {
             + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">"
             + row("Tipo", escapeHtml(b.getTipo()))
             + row("Descricao", escapeHtml(b.getDescricao()))
-            + row("Nosso Numero", escapeHtml(b.getNossoNumero()))
             + row("Data de Emissao", emissaoStr)
             + row("Data de Vencimento", "<strong style=\"color:#dc2626;\">" + vencimentoStr + "</strong>")
             + row("Valor", "<strong style=\"color:#166534;font-size:16px;\">" + valorStr + "</strong>")
-            + row("Local de Pagamento", escapeHtml(b.getLocalPagamento()))
             + "</table></td></tr>"
 
-            // LINHA DIGITAVEL
+            // AVISO
             + "<tr><td style=\"padding:20px 32px;\">"
-            + "<div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px 16px;\">"
-            + "<p style=\"margin:0 0 4px;font-size:11px;color:#166534;font-family:Arial,sans-serif;font-weight:bold;\">LINHA DIGITAVEL</p>"
-            + "<p style=\"margin:0;font-family:'Courier New',monospace;font-size:14px;color:#1e293b;letter-spacing:1px;word-break:break-all;\">"
-            + escapeHtml(b.getLinhaDigitavel()) + "</p>"
+            + "<div style=\"background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;\">"
+            + "<p style=\"margin:0;font-size:13px;color:#92400e;font-family:Arial,sans-serif;font-weight:bold;\">"
+            + escapeHtml(b.getAviso()) + "</p>"
             + "</div></td></tr>"
 
             // FOOTER

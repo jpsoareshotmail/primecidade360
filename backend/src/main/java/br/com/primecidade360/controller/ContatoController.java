@@ -27,7 +27,7 @@ public class ContatoController {
         } catch (Exception e) {
             log.error("Falha no envio de e-mail de contato: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError()
-                    .body(Map.of("erro", "Falha ao enviar e-mail: " + e.getMessage()));
+                    .body(Map.of("erro", "Não foi possível enviar a mensagem. Tente novamente mais tarde."));
         }
     }
 }

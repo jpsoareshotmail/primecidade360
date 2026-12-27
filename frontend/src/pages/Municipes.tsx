@@ -283,7 +283,7 @@ export default function Municipes() {
       setShowForm(false)
       loadStats()
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      const msg = (err as { response?: { data?: { erro?: string } } })?.response?.data?.erro
       setFormError(msg ?? 'Erro ao salvar. Verifique os dados e tente novamente.')
     } finally {
       setSubmitting(false)

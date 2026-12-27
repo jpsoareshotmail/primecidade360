@@ -40,7 +40,7 @@ public class ObraService {
 
     public ObraResponse findById(UUID id) {
         Obra obra = obraRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Obra não encontrada: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Obra não encontrada"));
         acesso.exigirSeAutenticado(obra.getMunicipio().getId());
         return toResponse(obra);
     }
@@ -55,7 +55,7 @@ public class ObraService {
     public ObraResponse create(ObraRequest request) {
         acesso.exigir(request.getMunicipioId());
         Municipio municipio = municipioRepository.findById(request.getMunicipioId())
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         Bairro bairro = null;
         if (request.getBairroId() != null) {

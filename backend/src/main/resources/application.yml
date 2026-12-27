@@ -18,6 +18,13 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: public
         format_sql: true
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    # Banco que ja existia antes do Flyway: marca as migracoes ate a V3 como
+    # aplicadas, sem executa-las. Ligue so uma vez, depois de um backup.
+    baseline-on-migrate: ${FLYWAY_BASELINE:false}
+    baseline-version: 3
+    clean-disabled: true
   mail:
     host: ${MAIL_HOST:email-ssl.com.br}
     port: ${MAIL_PORT:465}

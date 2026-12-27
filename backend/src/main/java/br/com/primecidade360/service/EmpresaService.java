@@ -44,7 +44,7 @@ public class EmpresaService {
     @Transactional(readOnly = true)
     public EmpresaResponse buscar(UUID id) {
         Empresa empresa = empresaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada"));
         acesso.exigir(empresa.getMunicipio());
         return toResponse(empresa);
     }
@@ -53,12 +53,12 @@ public class EmpresaService {
     public EmpresaResponse criar(EmpresaRequest req) {
         acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         if (req.getCnpj() != null && !req.getCnpj().isBlank()) {
             String cnpj = normalizarCnpj(req.getCnpj());
             empresaRepository.findByMunicipioIdAndCnpj(req.getMunicipioId(), cnpj)
-                    .ifPresent(e -> { throw new RuntimeException("CNPJ já cadastrado neste município"); });
+                    .ifPresent(e -> { throw new ConflitoException("CNPJ já cadastrado neste município"); });
         }
 
         return toResponse(empresaRepository.save(toEntity(req, municipio)));
@@ -67,14 +67,14 @@ public class EmpresaService {
     @Transactional
     public EmpresaResponse atualizar(UUID id, EmpresaRequest req) {
         Empresa empresa = empresaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada"));
         acesso.exigir(empresa.getMunicipio());
 
         if (req.getCnpj() != null && !req.getCnpj().isBlank()) {
             String cnpj = normalizarCnpj(req.getCnpj());
             empresaRepository.findByMunicipioIdAndCnpj(empresa.getMunicipio().getId(), cnpj)
                     .filter(found -> !found.getId().equals(id))
-                    .ifPresent(found -> { throw new RuntimeException("CNPJ já cadastrado neste município"); });
+                    .ifPresent(found -> { throw new ConflitoException("CNPJ já cadastrado neste município"); });
         }
 
         applyFields(req, empresa);

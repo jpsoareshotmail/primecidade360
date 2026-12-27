@@ -35,7 +35,7 @@ public class DashboardService {
 
     public DashboardSummaryResponse getSummary(UUID municipioId) {
         Municipio municipio = municipioRepository.findById(municipioId)
-                .orElseThrow(() -> new RuntimeException("Município não encontrado: " + municipioId));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         // Obras
         Long totalObras = (long) obraRepository.findByMunicipioIdOrderByCriadoEmDesc(municipioId).size();

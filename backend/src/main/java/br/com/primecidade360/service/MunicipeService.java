@@ -50,7 +50,7 @@ public class MunicipeService {
 
     public MunicipeResponse buscar(UUID id) {
         Municipe m = municipicipeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Munícipe não encontrado"));
         acesso.exigir(m.getMunicipio());
         return toResponse(m);
     }
@@ -59,12 +59,12 @@ public class MunicipeService {
     public MunicipeResponse criar(MunicipeRequest req) {
         acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         if (req.getCpf() != null && !req.getCpf().isBlank()) {
             String cpf = normalizarCpf(req.getCpf());
             municipicipeRepository.findByMunicipioIdAndCpf(req.getMunicipioId(), cpf)
-                    .ifPresent(e -> { throw new RuntimeException("CPF já cadastrado neste município"); });
+                    .ifPresent(e -> { throw new ConflitoException("CPF já cadastrado neste município"); });
         }
 
         return toResponse(municipicipeRepository.save(toEntity(req, municipio)));
@@ -73,14 +73,14 @@ public class MunicipeService {
     @Transactional
     public MunicipeResponse atualizar(UUID id, MunicipeRequest req) {
         Municipe m = municipicipeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Munícipe não encontrado"));
         acesso.exigir(m.getMunicipio());
 
         if (req.getCpf() != null && !req.getCpf().isBlank()) {
             String cpf = normalizarCpf(req.getCpf());
             municipicipeRepository.findByMunicipioIdAndCpf(m.getMunicipio().getId(), cpf)
                     .filter(e -> !e.getId().equals(id))
-                    .ifPresent(e -> { throw new RuntimeException("CPF já cadastrado neste município"); });
+                    .ifPresent(e -> { throw new ConflitoException("CPF já cadastrado neste município"); });
         }
 
         applyFields(req, m);
@@ -109,7 +109,7 @@ public class MunicipeService {
     public MunicipeImportResultDto importarCsv(UUID municipioId, MultipartFile file) {
         acesso.exigir(municipioId);
         Municipio municipio = municipioRepository.findById(municipioId)
-                .orElseThrow(() -> new RuntimeException("Município não encontrado"));
+                .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
 
         List<String> erros = new ArrayList<>();
         int importados = 0, atualizados = 0, ignorados = 0, totalLinhas = 0;

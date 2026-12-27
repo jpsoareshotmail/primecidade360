@@ -1,21 +1,18 @@
-version: '3.8'
+# Cria um banco vazio. As tabelas sao criadas pelo backend (Flyway) ao iniciar.
+# Uso: docker compose --env-file ../backend/.env up -d
 services:
   postgres:
     image: postgres:15
     environment:
       POSTGRES_DB: primecidade360
-      POSTGRES_USER: primecidade360
-      POSTGRES_PASSWORD: primecidade360@2024
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?preencha DB_PASSWORD em backend/.env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - ./01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
-      - ./02_tables.sql:/docker-entrypoint-initdb.d/02_tables.sql
-      - ./03_indexes.sql:/docker-entrypoint-initdb.d/03_indexes.sql
-      - ./04_seed_data.sql:/docker-entrypoint-initdb.d/04_seed_data.sql
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U primecidade360 -d primecidade360"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d primecidade360"]
       interval: 10s
       timeout: 5s
       retries: 5

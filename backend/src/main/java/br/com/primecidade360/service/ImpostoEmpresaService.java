@@ -30,7 +30,7 @@ public class ImpostoEmpresaService {
     @Transactional(readOnly = true)
     public Page<ImpostoEmpresaResponse> listar(UUID empresaId, String status, int page, int size) {
         exigirEmpresa(empresaId);
-        return repository.findByEmpresa(empresaId, status == null ? "" : status, PageRequest.of(page, size))
+        return repository.findByEmpresa(empresaId, status == null ? "" : status, LocalDate.now(), PageRequest.of(page, size))
                 .map(this::toResponse);
     }
 
@@ -38,8 +38,8 @@ public class ImpostoEmpresaService {
     public Map<String, Object> stats(UUID empresaId) {
         exigirEmpresa(empresaId);
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("totalPendente",     repository.countByEmpresaIdAndStatus(empresaId, "PENDENTE"));
-        map.put("totalVencido",      repository.countByEmpresaIdAndStatus(empresaId, "VENCIDO"));
+        map.put("totalPendente",     repository.countAVencer(empresaId, LocalDate.now()));
+        map.put("totalVencido",      repository.countVencidos(empresaId, LocalDate.now()));
         map.put("totalPago",         repository.countByEmpresaIdAndStatus(empresaId, "PAGO"));
         map.put("somaPendente",      repository.sumPendenteByEmpresa(empresaId));
         map.put("somaPago",          repository.sumPagoByEmpresa(empresaId));
@@ -49,7 +49,7 @@ public class ImpostoEmpresaService {
     @Transactional
     public ImpostoEmpresaResponse criar(ImpostoEmpresaRequest req) {
         Empresa empresa = empresaRepository.findById(req.getEmpresaId())
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+                .orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada"));
         acesso.exigir(empresa.getMunicipio());
 
         ImpostoEmpresa imposto = ImpostoEmpresa.builder()
@@ -70,11 +70,11 @@ public class ImpostoEmpresaService {
     @Transactional
     public ImpostoEmpresaResponse atualizar(UUID id, ImpostoEmpresaRequest req) {
         ImpostoEmpresa imposto = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Lançamento não encontrado"));
         acesso.exigir(imposto.getMunicipio());
 
         if ("PAGO".equals(imposto.getStatus())) {
-            throw new RuntimeException("Não é possível alterar um lançamento já pago");
+            throw new ConflitoException("Não é possível alterar um lançamento já pago");
         }
 
         imposto.setTipo(req.getTipo());
@@ -90,9 +90,12 @@ public class ImpostoEmpresaService {
     @Transactional
     public ImpostoEmpresaResponse registrarPagamento(UUID id, ImpostoPagamentoRequest req) {
         ImpostoEmpresa imposto = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Lançamento não encontrado"));
         acesso.exigir(imposto.getMunicipio());
 
+        if ("PAGO".equals(imposto.getStatus()) || "CANCELADO".equals(imposto.getStatus())) {
+            throw new ConflitoException("Este lançamento já está pago ou cancelado");
+        }
         imposto.setStatus("PAGO");
         imposto.setDataPagamento(req.getDataPagamento());
         imposto.setValorPago(req.getValorPago());
@@ -106,8 +109,11 @@ public class ImpostoEmpresaService {
     @Transactional
     public void cancelar(UUID id) {
         ImpostoEmpresa imposto = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontradoException("Lançamento não encontrado"));
         acesso.exigir(imposto.getMunicipio());
+        if ("PAGO".equals(imposto.getStatus())) {
+            throw new ConflitoException("Não é possível cancelar um lançamento já pago");
+        }
         imposto.setStatus("CANCELADO");
         repository.save(imposto);
     }
@@ -124,7 +130,7 @@ public class ImpostoEmpresaService {
 
     private void exigirEmpresa(UUID empresaId) {
         Empresa empresa = empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + empresaId));
+                .orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada"));
         acesso.exigir(empresa.getMunicipio());
     }
 

@@ -28,7 +28,7 @@ public class ImpostoMunicipeService {
     @Transactional(readOnly = true)
     public Page<ImpostoMunicipeResponse> listar(UUID municipeId, String status, int page, int size) {
         exigirMunicipe(municipeId);
-        return repository.findByMunicipe(municipeId, status == null ? "" : status, PageRequest.of(page, size))
+        return repository.findByMunicipe(municipeId, status == null ? "" : status, LocalDate.now(), PageRequest.of(page, size))
                 .map(this::toResponse);
     }
 
@@ -43,7 +43,7 @@ public class ImpostoMunicipeService {
 
     private void exigirMunicipe(UUID municipeId) {
         Municipe municipe = municipeRepository.findById(municipeId)
-                .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + municipeId));
+                .orElseThrow(() -> new NaoEncontradoException("Munícipe não encontrado"));
         acesso.exigir(municipe.getMunicipio());
     }
 

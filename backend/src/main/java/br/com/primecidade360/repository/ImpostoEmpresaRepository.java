@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,12 +17,16 @@ public interface ImpostoEmpresaRepository extends JpaRepository<ImpostoEmpresa, 
     @Query("""
         SELECT i FROM ImpostoEmpresa i
         WHERE i.empresa.id = :empresaId
-          AND (:status IS NULL OR :status = '' OR i.status = :status)
+          AND (:status IS NULL OR :status = ''
+               OR (:status = 'VENCIDO' AND (i.status = 'VENCIDO' OR (i.status = 'PENDENTE' AND i.vencimento < :hoje)))
+               OR (:status = 'PENDENTE' AND i.status = 'PENDENTE' AND i.vencimento >= :hoje)
+               OR (:status NOT IN ('PENDENTE', 'VENCIDO') AND i.status = :status))
         ORDER BY i.vencimento DESC
         """)
     Page<ImpostoEmpresa> findByEmpresa(
             @Param("empresaId") UUID empresaId,
             @Param("status") String status,
+            @Param("hoje") LocalDate hoje,
             Pageable pageable);
 
     @Query("""
@@ -38,4 +43,15 @@ public interface ImpostoEmpresaRepository extends JpaRepository<ImpostoEmpresa, 
 
     @Query("SELECT COALESCE(SUM(i.valorPago), 0) FROM ImpostoEmpresa i WHERE i.empresa.id = :empresaId AND i.status = 'PAGO'")
     BigDecimal sumPagoByEmpresa(@Param("empresaId") UUID empresaId);
+
+    /** Vencido é calculado: o banco guarda PENDENTE até haver pagamento ou cancelamento. */
+    @Query("""
+        SELECT COUNT(i) FROM ImpostoEmpresa i
+        WHERE i.empresa.id = :empresaId
+          AND (i.status = 'VENCIDO' OR (i.status = 'PENDENTE' AND i.vencimento < :hoje))
+        """)
+    long countVencidos(@Param("empresaId") UUID empresaId, @Param("hoje") LocalDate hoje);
+
+    @Query("SELECT COUNT(i) FROM ImpostoEmpresa i WHERE i.empresa.id = :empresaId AND i.status = 'PENDENTE' AND i.vencimento >= :hoje")
+    long countAVencer(@Param("empresaId") UUID empresaId, @Param("hoje") LocalDate hoje);
 }

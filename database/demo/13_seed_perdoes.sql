@@ -3,6 +3,10 @@
 -- Municipio ID: 428081cc-48fe-43d7-8f89-2f3ac5ce4ad9
 -- ============================================================
 
+INSERT INTO municipios (id, nome, estado, codigo_ibge, populacao)
+VALUES ('428081cc-48fe-43d7-8f89-2f3ac5ce4ad9', 'Perdões', 'MG', '3149903', 22075)
+ON CONFLICT DO NOTHING;
+
 DO $$
 DECLARE
   mid UUID := '428081cc-48fe-43d7-8f89-2f3ac5ce4ad9';
@@ -163,7 +167,7 @@ VALUES
    'Meio Ambiente', 'ABERTA', 'BAIXA', 'Jenner Soares', 'jenner.soares@gmail.com', -21.0830, -45.0922),
   (mid, b5, 'PD-2025-0006', 'Esgoto a céu aberto - Lagos',
    'Esgoto extravasando de bueiro na Rua Sete de Setembro próximo ao nº 200',
-   'Saneamento', 'RESOLVIDA', 'CRITICA', 'Roberto Alves Lima', 'roberto.lima@email.com', -21.0760, -45.1000)
+   'Saneamento', 'RESOLVIDA', 'URGENTE', 'Roberto Alves Lima', 'roberto.lima@email.com', -21.0760, -45.1000)
 ON CONFLICT DO NOTHING;
 
 -- ── Notícias ──────────────────────────────────────────────
