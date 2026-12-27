@@ -8,6 +8,7 @@ import br.com.primecidade360.entity.Obra;
 import br.com.primecidade360.repository.BairroRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
 import br.com.primecidade360.repository.ObraRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class ObraService {
     private final ObraRepository obraRepository;
     private final MunicipioRepository municipioRepository;
     private final BairroRepository bairroRepository;
+    private final AcessoMunicipio acesso;
 
     public List<ObraResponse> findByMunicipio(UUID municipioId) {
         return obraRepository.findByMunicipioIdWithBairro(municipioId).stream()
@@ -39,6 +41,7 @@ public class ObraService {
     public ObraResponse findById(UUID id) {
         Obra obra = obraRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Obra não encontrada: " + id));
+        acesso.exigirSeAutenticado(obra.getMunicipio().getId());
         return toResponse(obra);
     }
 
@@ -50,6 +53,7 @@ public class ObraService {
 
     @Transactional
     public ObraResponse create(ObraRequest request) {
+        acesso.exigir(request.getMunicipioId());
         Municipio municipio = municipioRepository.findById(request.getMunicipioId())
                 .orElseThrow(() -> new RuntimeException("Município não encontrado"));
 

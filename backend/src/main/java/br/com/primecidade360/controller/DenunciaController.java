@@ -37,7 +37,7 @@ public class DenunciaController {
     @GetMapping
     @Operation(summary = "Listar denúncias", description = "Lista todas as denúncias (ADMIN/GESTOR)")
     public ResponseEntity<List<DenunciaResponse>> listar(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(denunciaService.findByMunicipio(municipioId));
     }
 }

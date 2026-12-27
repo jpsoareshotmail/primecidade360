@@ -31,6 +31,9 @@ public class CadastroService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
 
+    private static final String MUNICIPIO_JA_CADASTRADO =
+            "Este município já possui um administrador. Peça a ele um convite para a equipe.";
+
     @Value("${app.base-url:http://localhost:5173}")
     private String baseUrl;
 
@@ -59,6 +62,10 @@ public class CadastroService {
 
                     return municipioRepository.save(builder.build());
                 });
+
+        if (usuarioRepository.existeAdministrador(municipio.getId(), UsuarioService.ADMIN_TIER)) {
+            throw new IllegalStateException(MUNICIPIO_JA_CADASTRADO);
+        }
 
         // Update CNPJ if the municipio already exists but CNPJ was missing
         if (municipio.getCnpj() == null && req.getCnpj() != null) {
@@ -103,8 +110,21 @@ public class CadastroService {
             throw new ContaJaAtivaException("Conta já ativada");
         }
 
+        // Sem prazo = conta já ativada e depois desativada pela equipe; sem aceite = convite de membro
+        if (usuario.getTokenAtivacaoExpiracao() == null || !aceiteTermosRepository.existsByUsuarioId(usuario.getId())) {
+            throw new IllegalArgumentException("Token de ativação inválido");
+        }
+
         if (LocalDateTime.now().isAfter(usuario.getTokenAtivacaoExpiracao())) {
             throw new IllegalStateException("Token de ativação expirado. Solicite um novo cadastro.");
+        }
+
+        if (usuario.getMunicipio() != null) {
+            UUID municipioId = usuario.getMunicipio().getId();
+            municipioRepository.travar(municipioId);
+            if (usuarioRepository.existeAdministrador(municipioId, UsuarioService.ADMIN_TIER)) {
+                throw new IllegalStateException(MUNICIPIO_JA_CADASTRADO);
+            }
         }
 
         usuario.setAtivo(true);
@@ -113,33 +133,33 @@ public class CadastroService {
         log.info("Conta ativada: {}", usuario.getEmail());
     }
 
+    /**
+     * Reenvia o link sempre para o e-mail já cadastrado. Não informa se a conta existe,
+     * e ignora contas ativas ou desativadas pela equipe.
+     */
     @Transactional
-    public void reenviarAtivacao(String email, String novoEmail) {
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("E-mail não encontrado"));
-
-        if (usuario.getAtivo()) {
-            throw new IllegalStateException("Conta já está ativa");
+    public void reenviarAtivacao(String email) {
+        Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
+        if (usuario == null || usuario.getAtivo() || usuario.getTokenAtivacaoExpiracao() == null) {
+            log.info("Reenvio de ativação ignorado: não há cadastro pendente");
+            return;
         }
 
-        if (novoEmail != null && !novoEmail.isBlank()) {
-            String normalizado = novoEmail.trim().toLowerCase();
-            if (!normalizado.equals(email) && usuarioRepository.existsByEmail(normalizado)) {
-                throw new IllegalStateException("Novo e-mail já está em uso");
-            }
-            usuario.setEmail(normalizado);
-        }
-
+        boolean convidado = !aceiteTermosRepository.existsByUsuarioId(usuario.getId());
         String token = UUID.randomUUID().toString();
         usuario.setTokenAtivacao(token);
-        usuario.setTokenAtivacaoExpiracao(LocalDateTime.now().plusHours(24));
+        usuario.setTokenAtivacaoExpiracao(LocalDateTime.now().plusHours(convidado ? 72 : 24));
         usuarioRepository.save(usuario);
 
-        String destEmail = usuario.getEmail();
         String nomeMun = usuario.getMunicipio() != null ? usuario.getMunicipio().getNome() : "";
-        String siglaUf  = usuario.getMunicipio() != null ? usuario.getMunicipio().getEstado() : "";
-        String linkAtivacao = baseUrl + "/ativar?token=" + token;
-        emailService.enviarAtivacaoConta(destEmail, usuario.getNome(), nomeMun, siglaUf, linkAtivacao);
-        log.info("Reenvio de ativação para: {}", destEmail);
+        String siglaUf = usuario.getMunicipio() != null ? usuario.getMunicipio().getEstado() : "";
+        if (convidado) {
+            emailService.enviarConviteEquipe(email, usuario.getNome(), nomeMun, siglaUf,
+                    baseUrl + "/ativar/membro?token=" + token);
+        } else {
+            emailService.enviarAtivacaoConta(email, usuario.getNome(), nomeMun, siglaUf,
+                    baseUrl + "/ativar?token=" + token);
+        }
+        log.info("Reenvio de ativação para: {}", email);
     }
 }

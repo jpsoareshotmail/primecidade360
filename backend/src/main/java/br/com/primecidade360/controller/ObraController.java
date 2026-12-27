@@ -26,7 +26,7 @@ public class ObraController {
     @GetMapping
     @Operation(summary = "Listar obras", description = "Retorna obras do município com filtros opcionais")
     public ResponseEntity<List<ObraResponse>> listar(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId,
+            @RequestParam UUID municipioId,
             @RequestParam(required = false) Obra.StatusObra status) {
 
         if (status != null) {

@@ -5,7 +5,7 @@ import {
   ChevronRight, FileText, User, Phone, MapPin, CreditCard,
   Heart, Eye, EyeOff, RefreshCw, Receipt, DollarSign,
 } from 'lucide-react'
-import api from '../services/api'
+import api, { baixarCsv } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -318,11 +318,11 @@ export default function Municipes() {
   }
 
   const downloadTemplate = () => {
-    window.open(`/api/v1/municipes/template-csv`, '_blank')
+    baixarCsv('/municipes/template-csv', 'template_municipes.csv')
   }
 
   const exportCsv = () => {
-    window.open(`/api/v1/municipes/exportar-csv?municipioId=${municipioId}`, '_blank')
+    baixarCsv(`/municipes/exportar-csv?municipioId=${municipioId}`, 'municipes.csv')
   }
 
   const records = data?.content ?? []
@@ -344,11 +344,11 @@ export default function Municipes() {
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors">
             <Download size={13} /> Exportar CSV
           </button>
-          <button onClick={() => { setImportFile(null); setImportResult(null); setShowImport(true) }}
+          <button data-editar onClick={() => { setImportFile(null); setImportResult(null); setShowImport(true) }}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors">
             <Upload size={13} /> Importar CSV
           </button>
-          <button onClick={openNew}
+          <button data-editar onClick={openNew}
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
             <UserPlus size={13} /> Novo Munícipe
           </button>
@@ -460,10 +460,10 @@ export default function Municipes() {
                         <button onClick={() => setShowDetail(m)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Ver detalhes">
                           <Eye size={13} />
                         </button>
-                        <button onClick={() => openEdit(m)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
+                        <button data-editar onClick={() => openEdit(m)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
                           <Pencil size={13} />
                         </button>
-                        <button onClick={() => setConfirmDelete(m.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir">
+                        <button data-editar onClick={() => setConfirmDelete(m.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir">
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -695,7 +695,7 @@ export default function Municipes() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => { setShowDetail(null); openEdit(showDetail) }}
+                <button data-editar onClick={() => { setShowDetail(null); openEdit(showDetail) }}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 transition-colors">
                   <Pencil size={12} /> Editar
                 </button>

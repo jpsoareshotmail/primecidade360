@@ -4,7 +4,7 @@ import {
   CheckCircle, Download, ChevronLeft, ChevronRight, Eye,
   MapPin, DollarSign, User, Building2, Filter, Store,
 } from 'lucide-react'
-import api from '../services/api'
+import api, { baixarCsv } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -308,11 +308,11 @@ export default function Imoveis() {
           <p className="text-xs text-slate-500 mt-0.5">Cadastro de imóveis vinculados a munícipes e empresas</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => window.open(`/api/v1/imoveis/exportar-csv?municipioId=${municipioId}`, '_blank')}
+          <button onClick={() => baixarCsv(`/imoveis/exportar-csv?municipioId=${municipioId}`, 'imoveis.csv')}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors">
             <Download size={13} /> Exportar CSV
           </button>
-          <button onClick={openNew}
+          <button data-editar onClick={openNew}
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
             <Plus size={13} /> Novo Imóvel
           </button>
@@ -480,8 +480,8 @@ export default function Imoveis() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
                         <button onClick={() => setShowDetail(imovel)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Ver"><Eye size={13} /></button>
-                        <button onClick={() => openEdit(imovel)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar"><Pencil size={13} /></button>
-                        <button onClick={() => setConfirmDelete(imovel.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir"><Trash2 size={13} /></button>
+                        <button data-editar onClick={() => openEdit(imovel)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar"><Pencil size={13} /></button>
+                        <button data-editar onClick={() => setConfirmDelete(imovel.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir"><Trash2 size={13} /></button>
                       </div>
                     </td>
                   </tr>
@@ -680,7 +680,7 @@ export default function Imoveis() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => { setShowDetail(null); openEdit(showDetail) }}
+                <button data-editar onClick={() => { setShowDetail(null); openEdit(showDetail) }}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 transition-colors">
                   <Pencil size={12} /> Editar
                 </button>

@@ -7,6 +7,7 @@ import br.com.primecidade360.entity.Municipe;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.repository.MunicipeRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +29,7 @@ public class MunicipeService {
 
     private final MunicipeRepository municipicipeRepository;
     private final MunicipioRepository municipioRepository;
+    private final AcessoMunicipio acesso;
 
     // ── CSV header order ─────────────────────────────────────────
     public static final String CSV_TEMPLATE_HEADER =
@@ -40,18 +42,22 @@ public class MunicipeService {
     // ── CRUD ──────────────────────────────────────────────────────
 
     public Page<MunicipeResponse> listar(UUID municipioId, String search, int page, int size) {
+        acesso.exigir(municipioId);
         return municipicipeRepository
                 .search(municipioId, search == null ? "" : search, PageRequest.of(page, size))
                 .map(this::toResponse);
     }
 
     public MunicipeResponse buscar(UUID id) {
-        return toResponse(municipicipeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + id)));
+        Municipe m = municipicipeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + id));
+        acesso.exigir(m.getMunicipio());
+        return toResponse(m);
     }
 
     @Transactional
     public MunicipeResponse criar(MunicipeRequest req) {
+        acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
                 .orElseThrow(() -> new RuntimeException("Município não encontrado"));
 
@@ -68,6 +74,7 @@ public class MunicipeService {
     public MunicipeResponse atualizar(UUID id, MunicipeRequest req) {
         Municipe m = municipicipeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Munícipe não encontrado: " + id));
+        acesso.exigir(m.getMunicipio());
 
         if (req.getCpf() != null && !req.getCpf().isBlank()) {
             String cpf = normalizarCpf(req.getCpf());
@@ -82,10 +89,14 @@ public class MunicipeService {
 
     @Transactional
     public void remover(UUID id) {
-        municipicipeRepository.deleteById(id);
+        municipicipeRepository.findById(id).ifPresent(e -> {
+            acesso.exigir(e.getMunicipio());
+            municipicipeRepository.delete(e);
+        });
     }
 
     public Map<String, Long> stats(UUID municipioId) {
+        acesso.exigir(municipioId);
         Map<String, Long> map = new LinkedHashMap<>();
         map.put("total",  municipicipeRepository.countByMunicipioId(municipioId));
         map.put("ativos", municipicipeRepository.countByMunicipioIdAndAtivoTrue(municipioId));
@@ -96,6 +107,7 @@ public class MunicipeService {
 
     @Transactional
     public MunicipeImportResultDto importarCsv(UUID municipioId, MultipartFile file) {
+        acesso.exigir(municipioId);
         Municipio municipio = municipioRepository.findById(municipioId)
                 .orElseThrow(() -> new RuntimeException("Município não encontrado"));
 
@@ -208,6 +220,7 @@ public class MunicipeService {
 
     @Transactional(readOnly = true)
     public String exportarCsv(UUID municipioId) {
+        acesso.exigir(municipioId);
         List<Municipe> all = municipicipeRepository.findAllByMunicipioIdOrderByNomeAsc(municipioId);
         StringBuilder sb = new StringBuilder();
         sb.append(CSV_TEMPLATE_HEADER).append('\n');

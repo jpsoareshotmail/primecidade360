@@ -7,6 +7,7 @@ import br.com.primecidade360.entity.Empresa;
 import br.com.primecidade360.entity.ImpostoEmpresa;
 import br.com.primecidade360.repository.EmpresaRepository;
 import br.com.primecidade360.repository.ImpostoEmpresaRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,15 +25,18 @@ public class ImpostoEmpresaService {
 
     private final ImpostoEmpresaRepository repository;
     private final EmpresaRepository empresaRepository;
+    private final AcessoMunicipio acesso;
 
     @Transactional(readOnly = true)
     public Page<ImpostoEmpresaResponse> listar(UUID empresaId, String status, int page, int size) {
+        exigirEmpresa(empresaId);
         return repository.findByEmpresa(empresaId, status == null ? "" : status, PageRequest.of(page, size))
                 .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> stats(UUID empresaId) {
+        exigirEmpresa(empresaId);
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("totalPendente",     repository.countByEmpresaIdAndStatus(empresaId, "PENDENTE"));
         map.put("totalVencido",      repository.countByEmpresaIdAndStatus(empresaId, "VENCIDO"));
@@ -46,6 +50,7 @@ public class ImpostoEmpresaService {
     public ImpostoEmpresaResponse criar(ImpostoEmpresaRequest req) {
         Empresa empresa = empresaRepository.findById(req.getEmpresaId())
                 .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+        acesso.exigir(empresa.getMunicipio());
 
         ImpostoEmpresa imposto = ImpostoEmpresa.builder()
                 .empresa(empresa)
@@ -66,6 +71,7 @@ public class ImpostoEmpresaService {
     public ImpostoEmpresaResponse atualizar(UUID id, ImpostoEmpresaRequest req) {
         ImpostoEmpresa imposto = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+        acesso.exigir(imposto.getMunicipio());
 
         if ("PAGO".equals(imposto.getStatus())) {
             throw new RuntimeException("Não é possível alterar um lançamento já pago");
@@ -85,6 +91,7 @@ public class ImpostoEmpresaService {
     public ImpostoEmpresaResponse registrarPagamento(UUID id, ImpostoPagamentoRequest req) {
         ImpostoEmpresa imposto = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+        acesso.exigir(imposto.getMunicipio());
 
         imposto.setStatus("PAGO");
         imposto.setDataPagamento(req.getDataPagamento());
@@ -100,16 +107,26 @@ public class ImpostoEmpresaService {
     public void cancelar(UUID id) {
         ImpostoEmpresa imposto = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lançamento não encontrado: " + id));
+        acesso.exigir(imposto.getMunicipio());
         imposto.setStatus("CANCELADO");
         repository.save(imposto);
     }
 
     @Transactional
     public void remover(UUID id) {
-        repository.deleteById(id);
+        repository.findById(id).ifPresent(e -> {
+            acesso.exigir(e.getMunicipio());
+            repository.delete(e);
+        });
     }
 
     // ── Helpers ───────────────────────────────────────────────────
+
+    private void exigirEmpresa(UUID empresaId) {
+        Empresa empresa = empresaRepository.findById(empresaId)
+                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + empresaId));
+        acesso.exigir(empresa.getMunicipio());
+    }
 
     private ImpostoEmpresaResponse toResponse(ImpostoEmpresa i) {
         // Compute effective status: if PENDENTE and past due, report as VENCIDO

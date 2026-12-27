@@ -8,4 +8,6 @@ import java.util.UUID;
 
 @Repository
 public interface AceiteTermosRepository extends JpaRepository<AceiteTermos, UUID> {
+    /** Só existe aceite para quem se cadastrou pelo formulário público; convidados não têm. */
+    boolean existsByUsuarioId(UUID usuarioId);
 }

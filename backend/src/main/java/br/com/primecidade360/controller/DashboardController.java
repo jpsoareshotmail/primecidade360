@@ -25,14 +25,14 @@ public class DashboardController {
     @GetMapping("/summary")
     @Operation(summary = "Resumo do dashboard", description = "Retorna KPIs gerais do município")
     public ResponseEntity<DashboardSummaryResponse> getSummary(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(dashboardService.getSummary(municipioId));
     }
 
     @GetMapping("/indicadores")
     @Operation(summary = "Indicadores por categoria", description = "Retorna indicadores agrupados por categoria")
     public ResponseEntity<List<IndicadorCategoriaResponse>> getIndicadores(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(indicadorService.findAllGroupedByCategoria(municipioId));
     }
 }

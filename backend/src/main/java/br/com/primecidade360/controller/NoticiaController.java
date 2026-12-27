@@ -22,7 +22,7 @@ public class NoticiaController {
     @GetMapping
     @Operation(summary = "Listar notícias", description = "Retorna notícias publicadas do município")
     public ResponseEntity<List<NoticiaResponse>> listar(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(noticiaService.findPublicadas(municipioId));
     }
 }

@@ -4,9 +4,10 @@ import { DenunciaStatusBadge, PrioridadeBadge } from '../components/ui/StatusBad
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import { useCreateDenuncia } from '../hooks/useApi'
 import { denunciaApi } from '../services/api'
+import { useAuth } from '../context/AuthContext'
 import type { DenunciaResponse } from '../types'
 
-const MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
+const DEMO_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 
 const CATEGORIAS = [
   'Pavimentação', 'Iluminação', 'Saneamento', 'Meio Ambiente', 'Saúde',
@@ -15,6 +16,7 @@ const CATEGORIAS = [
 ]
 
 function FormNovaDenuncia() {
+  const { user } = useAuth()
   const [form, setForm] = useState({
     titulo: '', descricao: '', categoria: '', nomeCidadao: '', emailCidadao: '',
   })
@@ -25,7 +27,7 @@ function FormNovaDenuncia() {
     e.preventDefault()
     const result = await mutation.mutateAsync({
       ...form,
-      municipioId: MUNICIPIO_ID,
+      municipioId: user?.municipioId ?? DEMO_MUNICIPIO_ID,
     })
     setSuccess(result)
   }

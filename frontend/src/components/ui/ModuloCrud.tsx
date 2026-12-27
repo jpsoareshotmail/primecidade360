@@ -229,7 +229,7 @@ export default function ModuloCrud({ modulo, funcionalidade, titulo, accentColor
           <h2 className="font-semibold text-slate-800 text-sm leading-tight">{titulo}</h2>
           <p className="text-xs text-slate-400">{records.length} registro{records.length !== 1 ? 's' : ''}</p>
         </div>
-        <button onClick={openNew}
+        <button data-editar onClick={openNew}
           className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors flex-shrink-0">
           <Plus size={14} /> Novo
         </button>
@@ -299,11 +299,11 @@ export default function ModuloCrud({ modulo, funcionalidade, titulo, accentColor
                       <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">{fmtDate(r.criadoEm)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1 justify-end">
-                          <button onClick={() => openEdit(r)}
+                          <button data-editar onClick={() => openEdit(r)}
                             className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
                             <Pencil size={13} />
                           </button>
-                          <button onClick={() => setConfirmDelete(r.id)}
+                          <button data-editar onClick={() => setConfirmDelete(r.id)}
                             className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                             <Trash2 size={13} />
                           </button>

@@ -5,6 +5,7 @@ import {
   Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { isCidadao } from '../../services/perfil'
 
 interface SidebarProps {
   open: boolean
@@ -12,11 +13,12 @@ interface SidebarProps {
 }
 
 type NavItem = { to: string; icon: React.ElementType; label: string; adminOnly: boolean }
-type NavGroup = { grupo: string | null; items: NavItem[] }
+type NavGroup = { grupo: string | null; items: NavItem[]; interno?: boolean }
 
 const navGroups: NavGroup[] = [
   {
     grupo: null,
+    interno: true,
     items: [
       { to: '/app/dashboard', icon: LayoutDashboard, label: 'Dashboard', adminOnly: false },
     ],
@@ -33,6 +35,7 @@ const navGroups: NavGroup[] = [
   },
   {
     grupo: 'Setores Municipais',
+    interno: true,
     items: [
       { to: '/app/saude',          icon: Heart,        label: 'Saúde',          adminOnly: false },
       { to: '/app/educacao',       icon: GraduationCap,label: 'Educação',       adminOnly: false },
@@ -45,6 +48,7 @@ const navGroups: NavGroup[] = [
   },
   {
     grupo: 'Administração',
+    interno: true,
     items: [
       { to: '/app/municipes', icon: UserCheck, label: 'Munícipes',  adminOnly: false },
       { to: '/app/empresas',  icon: Store,     label: 'Empresas',   adminOnly: false },
@@ -99,6 +103,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {navGroups.map((group, gi) => {
+            if (group.interno && isCidadao(user?.perfil)) return null
             const visible = group.items.filter(
               item => !item.adminOnly || ['ADMIN', 'PREFEITO', 'VICE_PREFEITO', 'SECRETARIO'].includes(user?.perfil ?? '')
             )

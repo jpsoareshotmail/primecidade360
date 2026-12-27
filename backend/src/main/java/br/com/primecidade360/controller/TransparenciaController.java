@@ -24,21 +24,21 @@ public class TransparenciaController {
     @GetMapping("/contratos")
     @Operation(summary = "Listar contratos", description = "Retorna contratos do município")
     public ResponseEntity<List<ContratoResponse>> contratos(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(transparenciaService.findContratos(municipioId));
     }
 
     @GetMapping("/despesas")
     @Operation(summary = "Listar despesas", description = "Retorna despesas do município")
     public ResponseEntity<List<DespesaResponse>> despesas(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(transparenciaService.findDespesas(municipioId));
     }
 
     @GetMapping("/receitas")
     @Operation(summary = "Listar receitas", description = "Retorna receitas do município")
     public ResponseEntity<List<ReceitaResponse>> receitas(
-            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+            @RequestParam UUID municipioId) {
         return ResponseEntity.ok(transparenciaService.findReceitas(municipioId));
     }
 }

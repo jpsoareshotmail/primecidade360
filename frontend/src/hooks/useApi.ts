@@ -28,9 +28,10 @@ export function useDashboardSummary() {
 }
 
 export function useDashboardIndicadores() {
+  const municipioId = useMunicipioId()
   return useQuery({
-    queryKey: ['dashboard', 'indicadores'],
-    queryFn: () => dashboardApi.getIndicadores(),
+    queryKey: ['dashboard', 'indicadores', municipioId],
+    queryFn: () => dashboardApi.getIndicadores(municipioId),
   })
 }
 

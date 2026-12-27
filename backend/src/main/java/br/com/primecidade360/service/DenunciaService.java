@@ -10,6 +10,7 @@ import br.com.primecidade360.repository.AtualizacaoDenunciaRepository;
 import br.com.primecidade360.repository.BairroRepository;
 import br.com.primecidade360.repository.DenunciaRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +30,10 @@ public class DenunciaService {
     private final AtualizacaoDenunciaRepository atualizacaoRepository;
     private final MunicipioRepository municipioRepository;
     private final BairroRepository bairroRepository;
+    private final AcessoMunicipio acesso;
 
     public List<DenunciaResponse> findByMunicipio(UUID municipioId) {
+        acesso.exigir(municipioId);
         return denunciaRepository.findByMunicipioIdOrderByCriadoEmDesc(municipioId).stream()
                 .map(d -> toResponse(d, false))
                 .collect(Collectors.toList());
@@ -39,7 +42,11 @@ public class DenunciaService {
     public DenunciaResponse findByProtocolo(String protocolo) {
         Denuncia denuncia = denunciaRepository.findByProtocolo(protocolo)
                 .orElseThrow(() -> new RuntimeException("Denúncia não encontrada: " + protocolo));
-        return toResponse(denuncia, true);
+        DenunciaResponse response = toResponse(denuncia, true);
+        // Consulta pública: o protocolo é adivinhável, então não expõe quem denunciou
+        response.setNomeCidadao(null);
+        response.setEmailCidadao(null);
+        return response;
     }
 
     @Transactional

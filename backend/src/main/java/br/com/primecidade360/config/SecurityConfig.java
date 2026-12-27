@@ -1,5 +1,6 @@
 package br.com.primecidade360.config;
 
+import br.com.primecidade360.entity.Usuario;
 import br.com.primecidade360.security.JwtAuthFilter;
 import br.com.primecidade360.security.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.util.Arrays;
+import java.util.function.Predicate;
 
 @Configuration
 @EnableWebSecurity
@@ -47,10 +51,15 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/obras/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/indicadores/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/localidades/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/transparencia/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/notificacoes").permitAll()
-                // Protected
+                // Perfil do próprio usuário: qualquer autenticado
+                .requestMatchers(HttpMethod.GET, "/api/v1/perfil").authenticated()
+                // Equipe: somente administradores
+                .requestMatchers("/api/v1/usuarios/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
+                // Leitura: todos, menos cidadãos. Escrita: somente quem não é de consulta
+                .requestMatchers(HttpMethod.GET, "/api/v1/**").hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO))
+                .requestMatchers("/api/v1/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
+                // Demais rotas
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -58,6 +67,10 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private static String[] perfis(Predicate<Usuario.Perfil> filtro) {
+        return Arrays.stream(Usuario.Perfil.values()).filter(filtro).map(Enum::name).toArray(String[]::new);
     }
 
     @Bean

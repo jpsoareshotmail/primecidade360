@@ -6,6 +6,7 @@ import br.com.primecidade360.dto.UsuarioDto;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.Usuario;
 import br.com.primecidade360.repository.MunicipioRepository;
+import br.com.primecidade360.repository.AceiteTermosRepository;
 import br.com.primecidade360.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +26,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class UsuarioService {
 
-    private static final List<Usuario.Perfil> ADMIN_TIER = Arrays.asList(
+    static final List<Usuario.Perfil> ADMIN_TIER = Arrays.asList(
         Usuario.Perfil.PREFEITO, Usuario.Perfil.VICE_PREFEITO,
         Usuario.Perfil.SECRETARIO, Usuario.Perfil.ADMIN
     );
@@ -34,6 +35,7 @@ public class UsuarioService {
     private final MunicipioRepository municipioRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AceiteTermosRepository aceiteTermosRepository;
 
     @Value("${app.base-url:http://localhost:5173}")
     private String baseUrl;
@@ -89,15 +91,22 @@ public class UsuarioService {
         Usuario.Perfil perfilAtual = usuario.getPerfil();
         Usuario.Perfil perfilNovo  = parsePerfil(req.getPerfil());
 
-        if (perfilAtual.isAdminTier() && !perfilNovo.isAdminTier()
-                && usuarioRepository.countByMunicipioIdAndPerfilIn(municipioId, ADMIN_TIER) <= 1) {
-            throw new IllegalStateException("Não é possível rebaixar o único administrador do município");
+        boolean estavaAtivo = usuario.getAtivo();
+        boolean deixaDeAdministrar = !perfilNovo.isAdminTier() || !req.getAtivo();
+        if (estavaAtivo && perfilAtual.isAdminTier() && deixaDeAdministrar
+                && usuarioRepository.countByMunicipioIdAndPerfilInAndAtivoTrue(municipioId, ADMIN_TIER) <= 1) {
+            throw new IllegalStateException("Não é possível rebaixar ou desativar o único administrador do município");
         }
 
         usuario.setNome(req.getNome().trim());
         usuario.setEmail(novoEmail);
         usuario.setPerfil(perfilNovo);
         usuario.setAtivo(req.getAtivo());
+        if (estavaAtivo && !req.getAtivo()) {
+            // Impede que a pessoa se reative com um link de ativação antigo ou novo
+            usuario.setTokenAtivacao(null);
+            usuario.setTokenAtivacaoExpiracao(null);
+        }
 
         usuarioRepository.save(usuario);
         log.info("Usuário atualizado: {} ({})", novoEmail, req.getPerfil());
@@ -149,6 +158,11 @@ public class UsuarioService {
 
         if (usuario.getAtivo()) {
             throw new ContaJaAtivaException("Conta já ativada");
+        }
+
+        // Sem prazo = conta desativada pela equipe; com aceite = cadastro público, que ativa por outro link
+        if (usuario.getTokenAtivacaoExpiracao() == null || aceiteTermosRepository.existsByUsuarioId(usuario.getId())) {
+            throw new IllegalArgumentException("Token de ativação inválido ou já utilizado");
         }
 
         if (LocalDateTime.now().isAfter(usuario.getTokenAtivacaoExpiracao())) {

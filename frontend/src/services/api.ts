@@ -232,9 +232,9 @@ export const dashboardApi = {
       async () => (await api.get<DashboardSummary>(`/dashboard/summary?municipioId=${municipioId}`)).data,
       mockDashboard
     ),
-  getIndicadores: () =>
+  getIndicadores: (municipioId = MUNICIPIO_ID) =>
     fetchWithFallback(
-      async () => (await api.get<IndicadorCategoriaResponse[]>('/dashboard/indicadores')).data,
+      async () => (await api.get<IndicadorCategoriaResponse[]>(`/dashboard/indicadores?municipioId=${municipioId}`)).data,
       mockIndicadores
     ),
 }
@@ -373,6 +373,21 @@ export const moduloApi = {
 
   remover: (id: string) =>
     api.delete(`/modulos/${id}`),
+}
+
+/** Baixa um CSV protegido: window.open não enviaria o token de acesso. */
+export async function baixarCsv(url: string, nomeArquivo: string): Promise<void> {
+  try {
+    const { data } = await api.get<Blob>(url, { responseType: 'blob', timeout: 60000 })
+    const href = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = href
+    link.download = nomeArquivo
+    link.click()
+    URL.revokeObjectURL(href)
+  } catch {
+    window.alert('Não foi possível baixar o arquivo. Tente novamente.')
+  }
 }
 
 export default api

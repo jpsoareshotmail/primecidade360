@@ -5,7 +5,7 @@ import {
   ChevronRight, Building2, MapPin, DollarSign, User, Eye,
   FileText, Filter, Receipt, CreditCard, Clock, Ban,
 } from 'lucide-react'
-import api from '../services/api'
+import api, { baixarCsv } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -305,7 +305,7 @@ export default function Empresas() {
     finally { setConfirmDelete(null) }
   }
 
-  const exportCsv = () => window.open(`/api/v1/empresas/exportar-csv?municipioId=${municipioId}`, '_blank')
+  const exportCsv = () => baixarCsv(`/empresas/exportar-csv?municipioId=${municipioId}`, 'empresas.csv')
 
   // ── Impostos CRUD ─────────────────────────────────────────────
   const openNovoImposto = () => {
@@ -385,7 +385,7 @@ export default function Empresas() {
           <button onClick={exportCsv} className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors">
             <Download size={13} /> Exportar CSV
           </button>
-          <button onClick={openNew} className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
+          <button data-editar onClick={openNew} className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
             <Plus size={13} /> Nova Empresa
           </button>
         </div>
@@ -524,10 +524,10 @@ export default function Empresas() {
                           className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Ver detalhes">
                           <Eye size={13} />
                         </button>
-                        <button onClick={() => openEdit(e)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
+                        <button data-editar onClick={() => openEdit(e)} className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
                           <Pencil size={13} />
                         </button>
-                        <button onClick={() => setConfirmDelete(e.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir">
+                        <button data-editar onClick={() => setConfirmDelete(e.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir">
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -740,7 +740,7 @@ export default function Empresas() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => { setShowDetail(null); openEdit(showDetail) }}
+                <button data-editar onClick={() => { setShowDetail(null); openEdit(showDetail) }}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 transition-colors">
                   <Pencil size={12} /> Editar
                 </button>
@@ -829,7 +829,7 @@ export default function Empresas() {
                       </button>
                     ))}
                   </div>
-                  <button onClick={openNovoImposto}
+                  <button data-editar onClick={openNovoImposto}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors whitespace-nowrap">
                     <Plus size={12} /> Lançar Imposto
                   </button>
@@ -946,24 +946,24 @@ export default function Empresas() {
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-1 justify-end">
                                   {(i.status === 'PENDENTE' || i.status === 'VENCIDO') && (
-                                    <button onClick={() => { setPagamentoImposto(i); setPagamentoForm({...PAGAMENTO_VAZIO, valorPago: String(i.valor)}) }}
+                                    <button data-editar onClick={() => { setPagamentoImposto(i); setPagamentoForm({...PAGAMENTO_VAZIO, valorPago: String(i.valor)}) }}
                                       className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Registrar pagamento">
                                       <CreditCard size={13} />
                                     </button>
                                   )}
                                   {i.status !== 'PAGO' && i.status !== 'CANCELADO' && (
-                                    <button onClick={() => openEditImposto(i)}
+                                    <button data-editar onClick={() => openEditImposto(i)}
                                       className="p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
                                       <Pencil size={13} />
                                     </button>
                                   )}
                                   {i.status !== 'PAGO' && i.status !== 'CANCELADO' && (
-                                    <button onClick={() => api.post(`/impostos-empresa/${i.id}/cancelar`).then(() => loadImpostos(showDetail!.id))}
+                                    <button data-editar onClick={() => api.post(`/impostos-empresa/${i.id}/cancelar`).then(() => loadImpostos(showDetail!.id))}
                                       className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Cancelar">
                                       <Ban size={13} />
                                     </button>
                                   )}
-                                  <button onClick={() => setConfirmDeleteImposto(i.id)}
+                                  <button data-editar onClick={() => setConfirmDeleteImposto(i.id)}
                                     className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Excluir">
                                     <Trash2 size={13} />
                                   </button>

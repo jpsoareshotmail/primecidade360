@@ -8,6 +8,7 @@ import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.repository.EmpresaRepository;
 import br.com.primecidade360.repository.MunicipeRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -26,9 +27,11 @@ public class EmpresaService {
     private final EmpresaRepository empresaRepository;
     private final MunicipioRepository municipioRepository;
     private final MunicipeRepository municipeRepository;
+    private final AcessoMunicipio acesso;
 
     @Transactional(readOnly = true)
     public Page<EmpresaResponse> listar(UUID municipioId, String search, String situacao, String regime, int page, int size) {
+        acesso.exigir(municipioId);
         return empresaRepository.search(
                 municipioId,
                 search   == null ? "" : search,
@@ -40,12 +43,15 @@ public class EmpresaService {
 
     @Transactional(readOnly = true)
     public EmpresaResponse buscar(UUID id) {
-        return toResponse(empresaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + id)));
+        Empresa empresa = empresaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + id));
+        acesso.exigir(empresa.getMunicipio());
+        return toResponse(empresa);
     }
 
     @Transactional
     public EmpresaResponse criar(EmpresaRequest req) {
+        acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
                 .orElseThrow(() -> new RuntimeException("Município não encontrado"));
 
@@ -62,6 +68,7 @@ public class EmpresaService {
     public EmpresaResponse atualizar(UUID id, EmpresaRequest req) {
         Empresa empresa = empresaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Empresa não encontrada: " + id));
+        acesso.exigir(empresa.getMunicipio());
 
         if (req.getCnpj() != null && !req.getCnpj().isBlank()) {
             String cnpj = normalizarCnpj(req.getCnpj());
@@ -76,11 +83,15 @@ public class EmpresaService {
 
     @Transactional
     public void remover(UUID id) {
-        empresaRepository.deleteById(id);
+        empresaRepository.findById(id).ifPresent(e -> {
+            acesso.exigir(e.getMunicipio());
+            empresaRepository.delete(e);
+        });
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> stats(UUID municipioId) {
+        acesso.exigir(municipioId);
         Map<String, Long> map = new LinkedHashMap<>();
         map.put("total",   empresaRepository.countByMunicipioId(municipioId));
         map.put("ativas",  empresaRepository.countByMunicipioIdAndSituacao(municipioId, "Ativa"));
@@ -91,6 +102,7 @@ public class EmpresaService {
 
     @Transactional(readOnly = true)
     public String exportarCsv(UUID municipioId) {
+        acesso.exigir(municipioId);
         List<Empresa> all = empresaRepository.findAllByMunicipioId(municipioId);
         StringBuilder sb = new StringBuilder();
         sb.append("razaoSocial;nomeFantasia;cnpj;atividade;cnae;endereco;bairro;regimeTributario;issFixoMensal;situacao;dataAbertura;municipeResponsavel\n");
@@ -137,6 +149,7 @@ public class EmpresaService {
 
         if (req.getMunicipeId() != null) {
             Municipe municipe = municipeRepository.findById(req.getMunicipeId()).orElse(null);
+            if (municipe != null) acesso.exigir(municipe.getMunicipio());
             e.setMunicipe(municipe);
         } else {
             e.setMunicipe(null);

@@ -10,8 +10,6 @@ export default function ReenviarAtivacao() {
   const emailInicial = searchParams.get('email') ?? ''
 
   const [email, setEmail] = useState(emailInicial)
-  const [novoEmail, setNovoEmail] = useState('')
-  const [alterarEmail, setAlterarEmail] = useState(false)
   const [estado, setEstado] = useState<Estado>('form')
   const [erroMsg, setErroMsg] = useState('')
 
@@ -20,11 +18,10 @@ export default function ReenviarAtivacao() {
     setEstado('loading')
     setErroMsg('')
     try {
-      const destEmail = alterarEmail && novoEmail.trim() ? novoEmail.trim() : email
       const res = await fetch('/api/v1/auth/reenviar-ativacao', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, novoEmail: alterarEmail ? novoEmail.trim() : undefined }),
+        body: JSON.stringify({ email }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -32,7 +29,6 @@ export default function ReenviarAtivacao() {
         setEstado('erro')
         return
       }
-      if (alterarEmail && novoEmail.trim()) setEmail(destEmail)
       setEstado('sucesso')
     } catch {
       setErroMsg('Sem conexão com o servidor. Tente novamente.')
@@ -60,9 +56,9 @@ export default function ReenviarAtivacao() {
                 <CheckCircle size={36} className="text-emerald-600" />
               </div>
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">E-mail enviado!</h2>
+            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Solicitação recebida</h2>
             <p className="text-slate-500 text-sm mb-8">
-              Enviamos um novo link de ativação para{' '}
+              Se houver um cadastro pendente, enviaremos um novo link para{' '}
               <strong className="text-slate-700">{email}</strong>.{' '}
               Verifique sua caixa de entrada e spam.
             </p>
@@ -87,7 +83,8 @@ export default function ReenviarAtivacao() {
             <p className="text-sm text-slate-600 mb-6 leading-relaxed">
               A conta cadastrada com{' '}
               <strong className="text-slate-800">{emailInicial || 'este e-mail'}</strong>{' '}
-              ainda precisa ser ativada. Clique abaixo para receber um novo link.
+              não está ativa. Se o cadastro estiver pendente, peça um novo link abaixo. Se o acesso foi
+              desativado, fale com o administrador do seu município.
             </p>
 
             {erroMsg && (
@@ -99,38 +96,15 @@ export default function ReenviarAtivacao() {
             <form onSubmit={handleEnviar} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  E-mail atual
+                  E-mail do cadastro
                 </label>
                 <input
                   type="email"
                   value={email}
-                  readOnly
-                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 text-slate-500 cursor-not-allowed outline-none" />
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all" />
               </div>
-
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={alterarEmail}
-                  onChange={e => setAlterarEmail(e.target.checked)}
-                  className="w-4 h-4 accent-blue-700 rounded flex-shrink-0" />
-                <span className="text-sm text-slate-600">Quero usar um e-mail diferente</span>
-              </label>
-
-              {alterarEmail && (
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                    Novo e-mail
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="novo@municipio.gov.br"
-                    value={novoEmail}
-                    onChange={e => setNovoEmail(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all" />
-                </div>
-              )}
 
               <button
                 type="submit"

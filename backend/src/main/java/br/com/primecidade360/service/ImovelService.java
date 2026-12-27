@@ -10,6 +10,7 @@ import br.com.primecidade360.repository.EmpresaRepository;
 import br.com.primecidade360.repository.ImovelRepository;
 import br.com.primecidade360.repository.MunicipeRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,9 +32,11 @@ public class ImovelService {
     private final MunicipioRepository municipioRepository;
     private final MunicipeRepository municipeRepository;
     private final EmpresaRepository empresaRepository;
+    private final AcessoMunicipio acesso;
 
     @Transactional(readOnly = true)
     public Page<ImovelResponse> listar(UUID municipioId, String search, String tipo, String situacao, int page, int size) {
+        acesso.exigir(municipioId);
         return imovelRepository.search(
                 municipioId,
                 search   == null ? "" : search,
@@ -45,12 +48,15 @@ public class ImovelService {
 
     @Transactional(readOnly = true)
     public ImovelResponse buscar(UUID id) {
-        return toResponse(imovelRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Imóvel não encontrado: " + id)));
+        Imovel imovel = imovelRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Imóvel não encontrado: " + id));
+        acesso.exigir(imovel.getMunicipio());
+        return toResponse(imovel);
     }
 
     @Transactional
     public ImovelResponse criar(ImovelRequest req) {
+        acesso.exigir(req.getMunicipioId());
         Municipio municipio = municipioRepository.findById(req.getMunicipioId())
                 .orElseThrow(() -> new RuntimeException("Município não encontrado"));
 
@@ -67,6 +73,7 @@ public class ImovelService {
     public ImovelResponse atualizar(UUID id, ImovelRequest req) {
         Imovel imovel = imovelRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Imóvel não encontrado: " + id));
+        acesso.exigir(imovel.getMunicipio());
 
         String inscricao = req.getInscricao() != null && !req.getInscricao().isBlank()
                 ? req.getInscricao() : imovel.getInscricao();
@@ -82,11 +89,15 @@ public class ImovelService {
 
     @Transactional
     public void remover(UUID id) {
-        imovelRepository.deleteById(id);
+        imovelRepository.findById(id).ifPresent(e -> {
+            acesso.exigir(e.getMunicipio());
+            imovelRepository.delete(e);
+        });
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> stats(UUID municipioId) {
+        acesso.exigir(municipioId);
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("total",        imovelRepository.countByMunicipioId(municipioId));
         map.put("residencial",  imovelRepository.countByMunicipioIdAndTipo(municipioId, "Residencial"));
@@ -99,6 +110,7 @@ public class ImovelService {
 
     @Transactional(readOnly = true)
     public String exportarCsv(UUID municipioId) {
+        acesso.exigir(municipioId);
         List<Imovel> all = imovelRepository.findAllByMunicipioId(municipioId);
         StringBuilder sb = new StringBuilder();
         sb.append("inscricao;tipo;logradouro;numero;complemento;bairro;areaTerrreno;areaConstruida;valorVenal;aliquotaIptu;iptuAnual;taxaIluminacao;situacao;proprietario;cpfCnpj\n");
@@ -155,10 +167,14 @@ public class ImovelService {
 
         // Proprietário: municipe ou empresa (mutuamente exclusivo)
         if (req.getMunicipeId() != null) {
-            imovel.setMunicipe(municipeRepository.findById(req.getMunicipeId()).orElse(null));
+            Municipe municipe = municipeRepository.findById(req.getMunicipeId()).orElse(null);
+            if (municipe != null) acesso.exigir(municipe.getMunicipio());
+            imovel.setMunicipe(municipe);
             imovel.setEmpresa(null);
         } else if (req.getEmpresaId() != null) {
-            imovel.setEmpresa(empresaRepository.findById(req.getEmpresaId()).orElse(null));
+            Empresa empresa = empresaRepository.findById(req.getEmpresaId()).orElse(null);
+            if (empresa != null) acesso.exigir(empresa.getMunicipio());
+            imovel.setEmpresa(empresa);
             imovel.setMunicipe(null);
         } else {
             imovel.setMunicipe(null);

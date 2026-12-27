@@ -28,6 +28,10 @@ public class Usuario {
         public boolean isAdminTier() {
             return this == PREFEITO || this == VICE_PREFEITO || this == SECRETARIO || this == ADMIN;
         }
+
+        public boolean isSomenteLeitura() {
+            return this == VEREADOR || this == PROCURADOR || this == CONTROLADOR || this == CIDADAO;
+        }
     }
 
     @Id

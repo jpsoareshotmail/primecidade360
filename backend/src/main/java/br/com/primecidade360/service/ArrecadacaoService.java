@@ -1,6 +1,7 @@
 package br.com.primecidade360.service;
 
 import br.com.primecidade360.dto.ArrecadacaoItemResponse;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,7 @@ import java.util.UUID;
 public class ArrecadacaoService {
 
     private final JdbcTemplate jdbcTemplate;
+    private final AcessoMunicipio acesso;
 
     private static final String SQL_DATA = """
             SELECT 'PF' AS origem, im.id, m.nome, m.cpf AS documento, m.email,
@@ -66,6 +68,7 @@ public class ArrecadacaoService {
 
     @Transactional(readOnly = true)
     public Page<ArrecadacaoItemResponse> listar(UUID municipioId, String status, String tipo, int page, int size) {
+        acesso.exigir(municipioId);
         String st = status == null ? "" : status;
         String tp = tipo == null ? "" : tipo;
         String municipioStr = municipioId.toString();
@@ -124,6 +127,7 @@ public class ArrecadacaoService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> stats(UUID municipioId, int ano) {
+        acesso.exigir(municipioId);
         String mid = municipioId.toString();
         LocalDate hoje = LocalDate.now();
 

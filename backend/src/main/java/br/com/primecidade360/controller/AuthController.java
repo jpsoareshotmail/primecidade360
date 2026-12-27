@@ -118,18 +118,12 @@ public class AuthController {
     @PostMapping("/reenviar-ativacao")
     @Operation(summary = "Reenviar e-mail de ativação")
     public ResponseEntity<Map<String, String>> reenviarAtivacao(@RequestBody Map<String, String> body) {
-        String email    = body.getOrDefault("email", "").trim().toLowerCase();
-        String novoEmail = body.getOrDefault("novoEmail", "").trim();
+        String email = body.getOrDefault("email", "").trim().toLowerCase();
         if (email.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("erro", "E-mail é obrigatório"));
         }
-        try {
-            cadastroService.reenviarAtivacao(email, novoEmail.isBlank() ? null : novoEmail);
-            return ResponseEntity.ok(Map.of("mensagem", "E-mail de ativação reenviado com sucesso."));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("erro", e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("erro", e.getMessage()));
-        }
+        cadastroService.reenviarAtivacao(email);
+        return ResponseEntity.ok(Map.of("mensagem",
+                "Se houver um cadastro pendente com este e-mail, enviaremos um novo link de ativação."));
     }
 }

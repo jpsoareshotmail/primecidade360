@@ -391,7 +391,7 @@ export default function FinancasApp() {
   }
   function openEmailModal(item: ArrecadacaoItem) {
     setEmailResult(null)
-    setEmailModal({ impostoId: item.id, origem: item.origem, email: item.email || 'jenner.soares@gmail.com' })
+    setEmailModal({ impostoId: item.id, origem: item.origem, email: item.email || '' })
   }
   async function enviarEmail() {
     if (!emailModal) return
@@ -498,7 +498,7 @@ export default function FinancasApp() {
                   {CATEGORIAS.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {user?.perfil !== 'CIDADAO' && (
-                  <button onClick={openNewReceita} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition-colors whitespace-nowrap">
+                  <button data-editar onClick={openNewReceita} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition-colors whitespace-nowrap">
                     <Plus className="w-4 h-4" /> Nova Receita
                   </button>
                 )}
@@ -527,8 +527,8 @@ export default function FinancasApp() {
                           {user?.perfil !== 'CIDADAO' && (
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1 justify-end">
-                                <button onClick={() => openEditReceita(r)} className="p-1.5 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600"><Pencil className="w-3.5 h-3.5" /></button>
-                                <button onClick={() => deleteReceita(r.id)} className="p-1.5 hover:bg-gray-100 rounded text-gray-500 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                                <button data-editar onClick={() => openEditReceita(r)} className="p-1.5 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600"><Pencil className="w-3.5 h-3.5" /></button>
+                                <button data-editar onClick={() => deleteReceita(r.id)} className="p-1.5 hover:bg-gray-100 rounded text-gray-500 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                               </div>
                             </td>
                           )}
@@ -607,11 +607,11 @@ export default function FinancasApp() {
                           {tab === 'pendentes' && (
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1.5 justify-center">
-                                <button onClick={() => gerarBoleto(item)} disabled={boletoLoading === item.id}
+                                <button data-editar onClick={() => gerarBoleto(item)} disabled={boletoLoading === item.id}
                                   className="flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 transition-colors disabled:opacity-60">
                                   {boletoLoading === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}Boleto
                                 </button>
-                                <button onClick={() => openEmailModal(item)}
+                                <button data-editar onClick={() => openEmailModal(item)}
                                   className="flex items-center gap-1 px-2.5 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700 transition-colors">
                                   <Mail className="w-3 h-3" />E-mail
                                 </button>
@@ -718,7 +718,7 @@ export default function FinancasApp() {
                 <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
                   <Printer className="w-4 h-4" /> Imprimir
                 </button>
-                <button onClick={() => { setBoleto(null); setEmailModal({ impostoId: boleto.impostoId, origem: boleto.origem, email: boleto.emailPagador || 'jenner.soares@gmail.com' }) }}
+                <button onClick={() => { setBoleto(null); setEmailModal({ impostoId: boleto.impostoId, origem: boleto.origem, email: boleto.emailPagador || '' }) }}
                   className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700">
                   <Mail className="w-4 h-4" /> Enviar por E-mail
                 </button>

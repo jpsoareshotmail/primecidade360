@@ -9,6 +9,7 @@ import br.com.primecidade360.entity.Municipe;
 import br.com.primecidade360.repository.ImpostoEmpresaRepository;
 import br.com.primecidade360.repository.ImpostoMunicipeRepository;
 import jakarta.mail.internet.MimeMessage;
+import br.com.primecidade360.security.AcessoMunicipio;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,7 @@ public class BoletoService {
     private final ImpostoMunicipeRepository impostoMunicipeRepository;
     private final ImpostoEmpresaRepository impostoEmpresaRepository;
     private final JavaMailSender mailSender;
+    private final AcessoMunicipio acesso;
 
     @Value("${spring.mail.username}")
     private String remetente;
@@ -45,6 +47,7 @@ public class BoletoService {
         if ("PF".equalsIgnoreCase(origem)) {
             ImpostoMunicipe im = impostoMunicipeRepository.findById(impostoId)
                     .orElseThrow(() -> new IllegalArgumentException("Imposto municipe nao encontrado: " + impostoId));
+            acesso.exigir(im.getMunicipio());
             Municipe municipe = im.getMunicipe();
             String beneficiario = "Prefeitura Municipal de " + im.getMunicipio().getNome();
 
@@ -58,6 +61,7 @@ public class BoletoService {
         } else {
             ImpostoEmpresa ie = impostoEmpresaRepository.findById(impostoId)
                     .orElseThrow(() -> new IllegalArgumentException("Imposto empresa nao encontrado: " + impostoId));
+            acesso.exigir(ie.getMunicipio());
             Empresa empresa = ie.getEmpresa();
             String emailPagador = (empresa.getMunicipe() != null && empresa.getMunicipe().getEmail() != null)
                     ? empresa.getMunicipe().getEmail()
