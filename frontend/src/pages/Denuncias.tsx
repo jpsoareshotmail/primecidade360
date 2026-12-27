@@ -2,12 +2,10 @@ import { useState } from 'react'
 import { Search, Plus, MessageSquareWarning, CheckCircle, Clock, AlertCircle } from 'lucide-react'
 import { DenunciaStatusBadge, PrioridadeBadge } from '../components/ui/StatusBadge'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
-import { useCreateDenuncia } from '../hooks/useApi'
+import { useCreateDenuncia, usePrefeituras } from '../hooks/useApi'
 import { denunciaApi } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import type { DenunciaResponse } from '../types'
-
-const DEMO_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 
 const CATEGORIAS = [
   'Pavimentação', 'Iluminação', 'Saneamento', 'Meio Ambiente', 'Saúde',
@@ -22,13 +20,21 @@ function FormNovaDenuncia() {
   })
   const [success, setSuccess] = useState<DenunciaResponse | null>(null)
   const mutation = useCreateDenuncia()
+  // Quem tem conta denuncia na própria cidade; visitante precisa escolher
+  const visitante = !user?.municipioId
+  const prefeituras = usePrefeituras(visitante)
+  const [municipioId, setMunicipioId] = useState(user?.municipioId ?? '')
+  const escolhida = prefeituras.data?.find(p => p.id === municipioId)
+  const nomePrefeitura = visitante
+    ? escolhida && `${escolhida.nome} - ${escolhida.estado}`
+    : user?.municipioNome && `${user.municipioNome}${user.municipioEstado ? ` - ${user.municipioEstado}` : ''}`
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
       setSuccess(await mutation.mutateAsync({
         ...form,
-        municipioId: user?.municipioId ?? DEMO_MUNICIPIO_ID,
+        municipioId,
       }))
     } catch {
       // o erro aparece abaixo do formulário, que continua preenchido
@@ -42,7 +48,9 @@ function FormNovaDenuncia() {
           <CheckCircle size={32} className="text-green-600" />
         </div>
         <h3 className="text-lg font-bold text-slate-800 mb-2">Denúncia Registrada!</h3>
-        <p className="text-slate-500 mb-3">Sua denúncia foi registrada com sucesso.</p>
+        <p className="text-slate-500 mb-3">
+          Sua denúncia foi registrada{nomePrefeitura && <> para a prefeitura de <strong>{nomePrefeitura}</strong></>}.
+        </p>
         <div className="bg-primary-50 border border-primary-100 rounded-xl p-4 inline-block">
           <p className="text-sm text-slate-600">Protocolo de acompanhamento:</p>
           <p className="text-2xl font-bold text-primary-800 mt-1">{success.protocolo}</p>
@@ -60,6 +68,25 @@ function FormNovaDenuncia() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {visitante ? (
+        <div>
+          <label className="label" htmlFor="prefeitura">Prefeitura *</label>
+          <select id="prefeitura" required className="input" value={municipioId} disabled={!prefeituras.data?.length} onChange={e => setMunicipioId(e.target.value)}>
+            <option value="">{prefeituras.isLoading ? 'Carregando prefeituras...' : 'Selecione a cidade do problema'}</option>
+            {prefeituras.data?.map(p => <option key={p.id} value={p.id}>{p.nome} - {p.estado}</option>)}
+          </select>
+          {prefeituras.isError ? (
+            <p role="alert" className="text-xs text-red-600 mt-1">
+              Não foi possível carregar as prefeituras.{' '}
+              <button type="button" onClick={() => prefeituras.refetch()} className="font-semibold underline">Tentar novamente</button>
+            </p>
+          ) : (
+            <p className="text-xs text-slate-400 mt-1">Só aparecem as prefeituras que usam o Cidade360.</p>
+          )}
+        </div>
+      ) : nomePrefeitura && (
+        <p className="text-sm text-slate-600">Prefeitura: <strong>{nomePrefeitura}</strong></p>
+      )}
       <div>
         <label className="label">Título *</label>
         <input required className="input" placeholder="Resumo do problema" value={form.titulo} onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))} />
@@ -91,7 +118,7 @@ function FormNovaDenuncia() {
         </div>
       )}
 
-      <button type="submit" disabled={mutation.isPending} className="btn-primary w-full">
+      <button type="submit" disabled={mutation.isPending || !municipioId} className="btn-primary w-full disabled:opacity-50">
         {mutation.isPending ? 'Enviando...' : 'Registrar Denúncia'}
       </button>
     </form>

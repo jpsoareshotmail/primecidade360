@@ -37,7 +37,7 @@ docker compose --env-file ../backend/.env up -d
 
 Sem Docker, crie um banco vazio chamado `primecidade360`.
 
-As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V4__descricao.sql`) e não edite os que já foram aplicados.
+As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V5__descricao.sql`) e não edite os que já foram aplicados.
 
 ### Dados de demonstração (opcional)
 

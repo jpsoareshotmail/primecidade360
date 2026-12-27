@@ -19,7 +19,7 @@ DECLARE
   b5 UUID := 'b0000001-0000-0000-0000-428081000005';
 
   -- Municipes
-  m1 UUID := 'c0000001-0000-0000-0000-428081000001'; -- jenner
+  m1 UUID := 'c0000001-0000-0000-0000-428081000001'; -- João
   m2 UUID := 'c0000001-0000-0000-0000-428081000002';
   m3 UUID := 'c0000001-0000-0000-0000-428081000003';
   m4 UUID := 'c0000001-0000-0000-0000-428081000004';
@@ -60,8 +60,8 @@ INSERT INTO municipes (
   telefone, celular, email, logradouro, numero, bairro, cidade, uf,
   escolaridade, situacao_ocupacional, ativo
 ) VALUES
-  (m1, mid, 'Jenner Soares', '123.456.789-00', '1973-05-17', 'Masculino', 'Casado',
-   '(35) 3264-0000', '(35) 99999-0000', 'jenner.soares@gmail.com',
+  (m1, mid, 'João Pereira', '123.456.789-00', '1980-01-01', 'Masculino', 'Casado',
+   '(35) 3264-0000', '(35) 99999-0000', 'joao.pereira@example.com',
    'Rua Coronel Moraes', '100', 'Centro', 'Perdões', 'MG',
    'Superior Completo', 'Empregado', true),
   (m2, mid, 'Maria Aparecida Silva', '234.567.890-11', '1965-08-22', 'Feminino', 'Viúva',
@@ -126,22 +126,22 @@ VALUES
    'Urbanismo', 380000.00, 380000.00, 100.00, '2024-03-01', '2024-08-31', 'CONCLUIDA', 'Sec. Obras Públicas'),
   (mid, b2, 'Recapeamento Rua das Acácias',
    'Recapeamento asfáltico de 1,2 km de extensão com sinalização horizontal',
-   'Pavimentação', 245000.00, 196000.00, 80.00, '2025-01-15', '2025-04-30', 'EM_ANDAMENTO', 'Sec. Obras Públicas'),
+   'Pavimentação', 245000.00, 196000.00, 80.00, '2025-01-15', '2025-04-30', 'EM_EXECUCAO', 'Sec. Obras Públicas'),
   (mid, b3, 'Construção UBS São Sebastião',
    'Nova unidade básica de saúde com 8 consultórios, farmácia e sala de vacinas',
-   'Saúde', 1250000.00, 437500.00, 35.00, '2024-11-01', '2025-10-31', 'EM_ANDAMENTO', 'Sec. Saúde'),
+   'Saúde', 1250000.00, 437500.00, 35.00, '2024-11-01', '2025-10-31', 'EM_EXECUCAO', 'Sec. Saúde'),
   (mid, b4, 'Pavimentação Rua Inconfidentes',
    'Pavimentação com blocos intertravados em 800m de extensão',
    'Pavimentação', 168000.00, 0.00, 0.00, '2025-06-01', '2025-09-30', 'PLANEJADA', 'Sec. Obras Públicas'),
   (mid, b1, 'Ampliação da EMEF Padre Anchieta',
    'Construção de 6 novas salas de aula, quadra coberta e biblioteca',
-   'Educação', 2100000.00, 1260000.00, 60.00, '2024-08-01', '2025-12-31', 'EM_ANDAMENTO', 'Sec. Educação'),
+   'Educação', 2100000.00, 1260000.00, 60.00, '2024-08-01', '2025-12-31', 'EM_EXECUCAO', 'Sec. Educação'),
   (mid, b5, 'Implantação Rede de Esgoto - Lagos',
    'Implantação de 3,5 km de rede coletora de esgoto com ligações prediais',
    'Saneamento', 890000.00, 890000.00, 100.00, '2023-09-01', '2024-06-30', 'CONCLUIDA', 'Sec. Saneamento'),
   (mid, b2, 'Creche Municipal Jardim das Flores',
    'Construção de creche para 120 crianças com 8 salas, refeitório e parquinho',
-   'Educação', 1680000.00, 84000.00, 5.00, '2025-04-01', '2026-03-31', 'EM_ANDAMENTO', 'Sec. Educação'),
+   'Educação', 1680000.00, 84000.00, 5.00, '2025-04-01', '2026-03-31', 'EM_EXECUCAO', 'Sec. Educação'),
   (mid, b1, 'Iluminação Pública LED - Centro',
    'Substituição de 340 pontos de iluminação por luminárias LED de alta eficiência',
    'Iluminação Pública', 420000.00, 420000.00, 100.00, '2024-02-01', '2024-07-31', 'CONCLUIDA', 'Sec. Obras Públicas')
@@ -152,7 +152,7 @@ INSERT INTO denuncias (municipio_id, bairro_id, protocolo, titulo, descricao, ca
 VALUES
   (mid, b2, 'PD-2025-0001', 'Buraco na Rua das Acácias',
    'Grande buraco na calçada em frente ao nº 120 da Rua das Acácias causando risco de acidentes',
-   'Infraestrutura', 'RESOLVIDA', 'ALTA', 'Jenner Soares', 'jenner.soares@gmail.com', -21.0780, -45.0870),
+   'Infraestrutura', 'RESOLVIDA', 'ALTA', 'João Pereira', 'joao.pereira@example.com', -21.0780, -45.0870),
   (mid, b1, 'PD-2025-0002', 'Lâmpada queimada na Praça Central',
    'Três lâmpadas apagadas no lado norte da praça, área muito escura à noite',
    'Iluminação', 'ABERTA', 'MEDIA', 'Maria Aparecida Silva', 'maria.aparecida@email.com', -21.0830, -45.0920),
@@ -164,7 +164,7 @@ VALUES
    'Saneamento', 'EM_ANALISE', 'ALTA', 'Carlos Roberto Mendes', 'carlos.mendes@email.com', -21.0850, -45.0840),
   (mid, b1, 'PD-2025-0005', 'Poda de árvore necessária - Centro',
    'Galhos de árvore na Rua Coronel Moraes obstruindo a passagem de pedestres e ameaçando a fiação elétrica',
-   'Meio Ambiente', 'ABERTA', 'BAIXA', 'Jenner Soares', 'jenner.soares@gmail.com', -21.0830, -45.0922),
+   'Meio Ambiente', 'ABERTA', 'BAIXA', 'João Pereira', 'joao.pereira@example.com', -21.0830, -45.0922),
   (mid, b5, 'PD-2025-0006', 'Esgoto a céu aberto - Lagos',
    'Esgoto extravasando de bueiro na Rua Sete de Setembro próximo ao nº 200',
    'Saneamento', 'RESOLVIDA', 'URGENTE', 'Roberto Alves Lima', 'roberto.lima@email.com', -21.0760, -45.1000)
@@ -311,18 +311,18 @@ SELECT ind6, mid, v, d FROM (VALUES
   (22.8, DATE '2025-01-01'), (24.1, DATE '2025-02-01'), (25.6, DATE '2025-03-01')
 ) AS t(v, d) ON CONFLICT DO NOTHING;
 
--- ── Impostos Municipe (Jenner + outros) ───────────────────
+-- ── Impostos Municipe (João + outros) ───────────────────
 INSERT INTO impostos_municipe (municipe_id, municipio_id, tipo, descricao, competencia, vencimento, valor, status, data_pagamento, valor_pago)
 VALUES
-  -- Jenner - IPTU pagos
+  -- João - IPTU pagos
   (m1, mid, 'IPTU', 'IPTU 2022 - Res. Rua Coronel Moraes 100', '2022-01-01', '2022-02-28', 1900.00, 'PAGO', '2022-02-15', 1710.00),
   (m1, mid, 'IPTU', 'IPTU 2023 - Res. Rua Coronel Moraes 100', '2023-01-01', '2023-02-28', 1900.00, 'PAGO', '2023-02-10', 1710.00),
   (m1, mid, 'IPTU', 'IPTU 2024 - Res. Rua Coronel Moraes 100', '2024-01-01', '2024-02-29', 1900.00, 'PAGO', '2024-02-08', 1900.00),
-  -- Jenner - IPTU comercial pagos
+  -- João - IPTU comercial pagos
   (m1, mid, 'IPTU', 'IPTU 2022 - Com. Rua Coronel Moraes 102', '2022-01-01', '2022-02-28', 2600.00, 'PAGO', '2022-02-15', 2340.00),
   (m1, mid, 'IPTU', 'IPTU 2023 - Com. Rua Coronel Moraes 102', '2023-01-01', '2023-02-28', 2600.00, 'PAGO', '2023-02-10', 2340.00),
   (m1, mid, 'IPTU', 'IPTU 2024 - Com. Rua Coronel Moraes 102', '2024-01-01', '2024-02-29', 2600.00, 'PAGO', '2024-02-08', 2600.00),
-  -- Jenner - IPTU 2025 PENDENTE
+  -- João - IPTU 2025 PENDENTE
   (m1, mid, 'IPTU', 'IPTU 2025 - Res. Rua Coronel Moraes 100', '2025-01-01', '2025-04-30', 1900.00, 'PENDENTE', null, null),
   (m1, mid, 'IPTU', 'IPTU 2025 - Com. Rua Coronel Moraes 102', '2025-01-01', '2025-04-30', 2600.00, 'PENDENTE', null, null),
   -- Outros municipes - IPTU pagos 2024

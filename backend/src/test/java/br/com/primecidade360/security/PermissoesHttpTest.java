@@ -1,5 +1,6 @@
 package br.com.primecidade360.security;
 
+import br.com.primecidade360.config.CorsConfig;
 import br.com.primecidade360.config.SecurityConfig;
 import br.com.primecidade360.controller.*;
 import br.com.primecidade360.entity.Municipio;
@@ -27,8 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
         DashboardController.class, NotificacaoController.class, TransparenciaController.class})
-@Import({SecurityConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class})
-@TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x",
+@Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class})
+@TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
         "JWT_SECRET=chave-usada-somente-nos-testes-automatizados-0123456789"})
 class PermissoesHttpTest {
 
@@ -68,6 +69,16 @@ class PermissoesHttpTest {
     @ValueSource(strings = {"/api/v1/municipes", "/api/v1/dashboard/summary", "/api/v1/notificacoes"})
     void visitanteNaoAcessaDadosInternos(String rota) throws Exception {
         mvc.perform(get(rota).param("municipioId", CIDADE_A.toString())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void apiSoAceitaOEnderecoConfigurado() throws Exception {
+        mvc.perform(options("/api/v1/denuncias").header("Origin", "https://cidade.exemplo.br")
+                .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isOk());
+        mvc.perform(options("/api/v1/denuncias").header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

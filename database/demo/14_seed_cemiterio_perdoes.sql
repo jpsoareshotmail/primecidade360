@@ -129,7 +129,7 @@ INSERT INTO registros_modulo (municipio_id, modulo, funcionalidade, titulo, stat
 (mid,'cemiterio','alertas-vencimento','Ossuário H-05 — Família Rocha (2029)','Notificado',
  '{"concessionario":"Família Rocha","cpf":"789.012.345-66","email":"familia.rocha@email.com","cemiterio":"Cemitério Municipal de Perdões","quadra":"H","numero":"05","dataVencimento":"2029-01-30","diasRestantes":"1002","notificacaoEnviada":"Sim","status":"Notificado"}'),
 (mid,'cemiterio','alertas-vencimento','Jazigo B-12 — Família Soares (90 dias)','Pendente',
- '{"concessionario":"Jenner Soares","cpf":"123.456.789-00","email":"jenner.soares@gmail.com","cemiterio":"Cemitério Municipal de Perdões","quadra":"B","numero":"12","dataVencimento":"2026-07-31","diasRestantes":"89","notificacaoEnviada":"Não","status":"Pendente"}');
+ '{"concessionario":"João Pereira","cpf":"123.456.789-00","email":"joao.pereira@example.com","cemiterio":"Cemitério Municipal de Perdões","quadra":"B","numero":"12","dataVencimento":"2026-07-31","diasRestantes":"89","notificacaoEnviada":"Não","status":"Pendente"}');
 
 -- ── 8. Pesquisa de Falecidos ──────────────────────────────────
 INSERT INTO registros_modulo (municipio_id, modulo, funcionalidade, titulo, status, dados) VALUES

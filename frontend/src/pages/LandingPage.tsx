@@ -28,13 +28,6 @@ const modules = [
   { icon: Flower2,       color: 'bg-slate-500',   shadow: 'hover:shadow-slate-500/20',   border: 'hover:border-slate-200',   label: 'Cemitério',      desc: 'Gerencie jazigos, concessões, registros de sepultamento e o arquivo mortuário digital.', href: '/cemiterio' },
 ]
 
-const stats = [
-  { value: '120+',    label: 'Municípios ativos' },
-  { value: '2.3M',    label: 'Cidadãos atendidos' },
-  { value: 'R$ 4.2B', label: 'Recursos gerenciados' },
-  { value: '98%',     label: 'Satisfação dos gestores' },
-]
-
 const steps = [
   { num: '01', title: 'Cadastre sua prefeitura', desc: 'Crie sua conta em minutos com dados básicos do município. Sem burocracia.' },
   { num: '02', title: 'Configure os módulos',    desc: 'Ative apenas os módulos que sua gestão precisa. A plataforma se adapta à sua realidade.' },
@@ -177,41 +170,7 @@ export default function LandingPage() {
                 {/* Overlay gradient on bottom of image */}
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-900/60 to-transparent" />
               </div>
-              {/* Floating badge */}
-              <div className="absolute -bottom-4 -left-4 bg-white rounded-xl px-4 py-3 shadow-xl border border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
-                    <TrendingUp size={16} className="text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Municípios ativos</p>
-                    <p className="text-sm font-bold text-slate-900">120+ cidades</p>
-                  </div>
-                </div>
-              </div>
-              {/* Floating badge 2 */}
-              <div className="absolute -top-4 -right-4 bg-white rounded-xl px-4 py-3 shadow-xl border border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <Users size={16} className="text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Cidadãos atendidos</p>
-                    <p className="text-sm font-bold text-slate-900">2.3M pessoas</p>
-                  </div>
-                </div>
-              </div>
             </div>
-          </div>
-
-          {/* Stats bar */}
-          <div className="mt-16 pt-10 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-6">
-            {stats.map(s => (
-              <div key={s.label} className="text-center">
-                <div className="text-3xl xl:text-4xl font-extrabold text-white mb-1 tabular-nums">{s.value}</div>
-                <div className="text-blue-300 text-sm">{s.label}</div>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -225,7 +184,7 @@ export default function LandingPage() {
               Transformando cidades em todo o Brasil
             </h2>
             <p className="text-slate-500 text-base max-w-md mx-auto">
-              Mais de 120 municípios já utilizam o Cidade360 para gerir com inteligência.
+              Dados, serviços e transparência reunidos para uma gestão mais inteligente.
             </p>
           </div>
           <Carousel slides={carouselSlides} autoPlayMs={5000} />

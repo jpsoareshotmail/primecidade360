@@ -126,6 +126,12 @@ export interface ObraResponse {
 export type StatusDenuncia = 'ABERTA' | 'EM_ANALISE' | 'EM_ANDAMENTO' | 'RESOLVIDA' | 'ARQUIVADA'
 export type PrioridadeDenuncia = 'BAIXA' | 'MEDIA' | 'ALTA' | 'URGENTE'
 
+export interface Prefeitura {
+  id: string
+  nome: string
+  estado: string
+}
+
 export interface DenunciaRequest {
   titulo: string
   descricao: string

@@ -96,20 +96,6 @@ export default function Login() {
               </div>
             ))}
           </div>
-
-          {/* Stat chips */}
-          <div className="mt-8 flex flex-wrap gap-2">
-            {[
-              { v: '120+', l: 'municípios' },
-              { v: '2.3M', l: 'cidadãos' },
-              { v: '98%',  l: 'satisfação' },
-            ].map(s => (
-              <div key={s.l} className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg px-3 py-1.5 text-center">
-                <div className="text-white font-bold text-sm">{s.v}</div>
-                <div className="text-blue-300 text-xs">{s.l}</div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

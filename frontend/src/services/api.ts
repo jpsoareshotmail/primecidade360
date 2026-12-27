@@ -7,6 +7,7 @@ import type {
   ValorIndicadorResponse,
   ObraResponse,
   DenunciaRequest,
+  Prefeitura,
   DenunciaResponse,
   ContratoResponse,
   DespesaResponse,
@@ -83,6 +84,8 @@ export const obraApi = {
 }
 
 export const denunciaApi = {
+  getPrefeituras: async () =>
+    (await api.get<Prefeitura[]>('/localidades/prefeituras')).data,
   create: async (data: DenunciaRequest): Promise<DenunciaResponse> =>
     (await api.post<DenunciaResponse>('/denuncias', data)).data,
   /** Retorna null só quando o protocolo não existe; outras falhas são repassadas. */

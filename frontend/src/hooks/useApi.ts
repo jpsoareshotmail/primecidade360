@@ -74,6 +74,14 @@ export function useDenuncias() {
   })
 }
 
+export function usePrefeituras(enabled: boolean) {
+  return useQuery({
+    queryKey: ['prefeituras'],
+    queryFn: denunciaApi.getPrefeituras,
+    enabled,
+  })
+}
+
 export function useDenunciaByProtocolo(protocolo: string) {
   return useQuery({
     queryKey: ['denuncias', 'protocolo', protocolo],
