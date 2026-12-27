@@ -9,7 +9,8 @@ import Cadastro from './pages/Cadastro'
 import Dashboard from './pages/Dashboard'
 import Obras from './pages/Obras'
 import Indicadores from './pages/Indicadores'
-import Denuncias from './pages/Denuncias'
+import Atendimento from './pages/Atendimento'
+import Atendimentos from './pages/Atendimentos'
 import Transparencia from './pages/Transparencia'
 import Noticias from './pages/Noticias'
 import Saude from './pages/Saude'
@@ -66,7 +67,8 @@ export default function App() {
             {/* Abertas ao público */}
             <Route path="obras"         element={<Obras />} />
             <Route path="indicadores"   element={<Indicadores />} />
-            <Route path="denuncias"     element={<Denuncias />} />
+            <Route path="atendimento"   element={<Atendimento />} />
+            <Route path="denuncias"     element={<Navigate to="/app/atendimento?tipo=OUVIDORIA" replace />} />
             <Route path="transparencia" element={<Transparencia />} />
             <Route path="noticias"      element={<Noticias />} />
 
@@ -86,6 +88,7 @@ export default function App() {
               <Route path="financas"      element={<FinancasApp />} />
               <Route path="infraestrutura" element={<InfraestruturaApp />} />
               <Route path="meio-ambiente" element={<MeioAmbienteApp />} />
+              <Route path="atendimentos"  element={<Atendimentos />} />
               <Route path="usuarios"      element={<Usuarios />} />
               <Route path="municipes"     element={<Municipes />} />
               <Route path="empresas"      element={<Empresas />} />
@@ -100,7 +103,8 @@ export default function App() {
           <Route path="/indicadores"   element={<Navigate to="/app/indicadores" replace />} />
           <Route path="/transparencia" element={<Navigate to="/app/transparencia" replace />} />
           <Route path="/noticias"      element={<Navigate to="/app/noticias" replace />} />
-          <Route path="/denuncias"     element={<Navigate to="/app/denuncias" replace />} />
+          <Route path="/denuncias"     element={<Navigate to="/app/atendimento?tipo=OUVIDORIA" replace />} />
+          <Route path="/atendimento"   element={<Navigate to="/app/atendimento" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

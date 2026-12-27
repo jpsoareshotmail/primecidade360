@@ -37,7 +37,7 @@ docker compose --env-file ../backend/.env up -d
 
 Sem Docker, crie um banco vazio chamado `primecidade360`.
 
-As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V5__descricao.sql`) e não edite os que já foram aplicados.
+As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V6__descricao.sql`) e não edite os que já foram aplicados.
 
 ### Dados de demonstração (opcional)
 
@@ -78,8 +78,9 @@ Swagger UI: **http://localhost:8080/swagger-ui.html**
 | GET | `/api/v1/indicadores` | Lista indicadores |
 | GET | `/api/v1/indicadores/{id}/valores` | Histórico de valores |
 | GET | `/api/v1/obras` | Lista obras |
-| POST | `/api/v1/denuncias` | Registrar denúncia |
-| GET | `/api/v1/denuncias/{protocolo}` | Acompanhar denúncia |
+| POST | `/api/v1/atendimentos` | Abrir protocolo, ouvidoria ou pedido de informação |
+| GET | `/api/v1/atendimentos/consulta/{protocolo}` | Acompanhar pedido (código no cabeçalho `X-Codigo-Acesso`) |
+| POST | `/api/v1/atendimentos/{id}/andamentos` | Encaminhar, responder, prorrogar, concluir (equipe) |
 | GET | `/api/v1/transparencia/contratos` | Contratos públicos |
 | GET | `/api/v1/transparencia/despesas` | Despesas |
 | GET | `/api/v1/transparencia/receitas` | Receitas |
@@ -115,7 +116,8 @@ O frontend precisa do backend e do banco ligados: não há mais modo offline com
 | `/` | Dashboard com KPIs e gráficos |
 | `/obras` | Obras públicas com filtros |
 | `/indicadores` | Indicadores por categoria |
-| `/denuncias` | Registrar/acompanhar denúncia |
+| `/app/atendimento` | Cidadão: abrir e acompanhar pedidos |
+| `/app/atendimentos` | Equipe: fila de atendimento |
 | `/transparencia` | Contratos, despesas, receitas |
 | `/noticias` | Notícias municipais |
 | `/login` | Autenticação |

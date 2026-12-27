@@ -1,14 +1,15 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   dashboardApi,
   indicadorApi,
   obraApi,
-  denunciaApi,
+  prefeituraApi,
   transparenciaApi,
   noticiaApi,
 } from '../services/api'
+import { atendimentoApi } from '../services/atendimento'
 import { useAuth } from '../context/AuthContext'
-import type { DenunciaRequest, StatusObra } from '../types'
+import type { StatusObra } from '../types'
 
 const DEMO_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 
@@ -66,38 +67,19 @@ export function useObra(id: string) {
   })
 }
 
-export function useDenuncias() {
+export function useResumoAtendimentos() {
   const municipioId = useMunicipioId()
   return useQuery({
-    queryKey: ['denuncias', municipioId],
-    queryFn: () => denunciaApi.getAll(municipioId),
+    queryKey: ['atendimentos', 'resumo', municipioId],
+    queryFn: () => atendimentoApi.resumo(municipioId),
   })
 }
 
 export function usePrefeituras(enabled: boolean) {
   return useQuery({
     queryKey: ['prefeituras'],
-    queryFn: denunciaApi.getPrefeituras,
+    queryFn: prefeituraApi.getAll,
     enabled,
-  })
-}
-
-export function useDenunciaByProtocolo(protocolo: string) {
-  return useQuery({
-    queryKey: ['denuncias', 'protocolo', protocolo],
-    queryFn: () => denunciaApi.getByProtocolo(protocolo),
-    enabled: protocolo.length > 5,
-  })
-}
-
-export function useCreateDenuncia() {
-  const queryClient = useQueryClient()
-  const municipioId = useMunicipioId()
-  return useMutation({
-    mutationFn: (data: DenunciaRequest) => denunciaApi.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['denuncias', municipioId] })
-    },
   })
 }
 

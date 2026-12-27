@@ -53,8 +53,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 // Public endpoints
                 .requestMatchers(HttpMethod.POST, "/api/v1/contato").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/denuncias").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/denuncias/{protocolo}").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/atendimentos").permitAll()
+                .requestMatchers("/api/v1/atendimentos/consulta/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/noticias/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/obras/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/indicadores/**").permitAll()
@@ -64,6 +64,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/perfil").authenticated()
                 // Equipe: somente administradores
                 .requestMatchers("/api/v1/usuarios/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
+                // Atendimento: os pedidos têm dados pessoais, então vereador só vê os totais
+                .requestMatchers(HttpMethod.GET, "/api/v1/atendimentos/meus").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/atendimentos/resumo").hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO))
+                .requestMatchers(HttpMethod.GET, "/api/v1/atendimentos/**", "/api/v1/setores")
+                    .hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO && p != Usuario.Perfil.VEREADOR))
+                .requestMatchers("/api/v1/setores/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
                 // Leitura: todos, menos cidadãos. Escrita: somente quem não é de consulta
                 .requestMatchers(HttpMethod.GET, "/api/v1/**").hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO))
                 .requestMatchers("/api/v1/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))

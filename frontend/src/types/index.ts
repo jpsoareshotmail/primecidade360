@@ -42,10 +42,9 @@ export interface DashboardSummary {
   percentualObrasConcluidas: number
   totalContratos: number
   valorTotalContratos: number
-  totalDenuncias: number
-  denunciasAbertas: number
-  denunciasEmAndamento: number
-  denunciasResolvidas: number
+  totalAtendimentos: number
+  atendimentosPendentes: number
+  atendimentosConcluidos: number
   receitaMes: number
   despesaMes: number
   indicadoresAcimaMetа: number
@@ -122,55 +121,10 @@ export interface ObraResponse {
   criadoEm: string
 }
 
-// Denúncias
-export type StatusDenuncia = 'ABERTA' | 'EM_ANALISE' | 'EM_ANDAMENTO' | 'RESOLVIDA' | 'ARQUIVADA'
-export type PrioridadeDenuncia = 'BAIXA' | 'MEDIA' | 'ALTA' | 'URGENTE'
-
 export interface Prefeitura {
   id: string
   nome: string
   estado: string
-}
-
-export interface DenunciaRequest {
-  titulo: string
-  descricao: string
-  categoria: string
-  municipioId: string
-  bairroId?: string
-  latitude?: number
-  longitude?: number
-  nomeCidadao?: string
-  emailCidadao?: string
-  fotoUrl?: string
-}
-
-export interface AtualizacaoDenunciaItem {
-  id: string
-  statusAnterior: StatusDenuncia | null
-  statusNovo: StatusDenuncia
-  comentario: string | null
-  criadoEm: string
-}
-
-export interface DenunciaResponse {
-  id: string
-  protocolo: string
-  titulo: string
-  descricao: string
-  categoria: string
-  status: StatusDenuncia
-  prioridade: PrioridadeDenuncia
-  fotoUrl: string | null
-  latitude: number | null
-  longitude: number | null
-  nomeCidadao: string | null
-  emailCidadao: string | null
-  bairroNome: string | null
-  bairroId: string | null
-  criadoEm: string
-  atualizadoEm: string
-  atualizacoes: AtualizacaoDenunciaItem[] | null
 }
 
 // Transparência

@@ -18,6 +18,10 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: public
         format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 16MB
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
     # Banco que ja existia antes do Flyway: marca as migracoes ate a V3 como

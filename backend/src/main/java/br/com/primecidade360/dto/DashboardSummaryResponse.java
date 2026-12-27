@@ -19,10 +19,9 @@ public class DashboardSummaryResponse {
     private Double percentualObrasConcluidas;
     private Long totalContratos;
     private BigDecimal valorTotalContratos;
-    private Long totalDenuncias;
-    private Long denunciasAbertas;
-    private Long denunciasEmAndamento;
-    private Long denunciasResolvidas;
+    private Long totalAtendimentos;
+    private Long atendimentosPendentes;
+    private Long atendimentosConcluidos;
     private BigDecimal receitaMes;
     private BigDecimal despesaMes;
     private Long indicadoresAcimaMetа;

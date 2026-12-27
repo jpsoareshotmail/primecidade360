@@ -27,7 +27,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
-        DashboardController.class, NotificacaoController.class, TransparenciaController.class})
+        DashboardController.class, NotificacaoController.class, TransparenciaController.class,
+        AtendimentoController.class, SetorController.class})
 @Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class})
 @TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
         "JWT_SECRET=chave-usada-somente-nos-testes-automatizados-0123456789"})
@@ -45,6 +46,8 @@ class PermissoesHttpTest {
     @MockBean IndicadorService indicadorService;
     @MockBean NotificacaoService notificacaoService;
     @MockBean TransparenciaService transparenciaService;
+    @MockBean AtendimentoService atendimentoService;
+    @MockBean SetorService setorService;
 
     private static RequestPostProcessor logado(Perfil perfil) {
         return user(new UsuarioAutenticado(Usuario.builder().email("u@a.gov.br").senhaHash("x").perfil(perfil)
@@ -73,12 +76,47 @@ class PermissoesHttpTest {
 
     @Test
     void apiSoAceitaOEnderecoConfigurado() throws Exception {
-        mvc.perform(options("/api/v1/denuncias").header("Origin", "https://cidade.exemplo.br")
+        mvc.perform(options("/api/v1/atendimentos").header("Origin", "https://cidade.exemplo.br")
                 .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk());
-        mvc.perform(options("/api/v1/denuncias").header("Origin", "http://localhost:5173")
+        mvc.perform(options("/api/v1/atendimentos").header("Origin", "http://localhost:5173")
                 .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void visitanteConsultaProtocoloMasNaoVeAFila() throws Exception {
+        String fila = "/api/v1/atendimentos";
+        mvc.perform(get(fila + "/consulta/PRO-2026-000001")).andExpect(status().isOk());
+        mvc.perform(get(fila).param("municipioId", CIDADE_A.toString())).andExpect(status().isUnauthorized());
+        mvc.perform(get(fila + "/" + UUID.randomUUID())).andExpect(status().isUnauthorized());
+        mvc.perform(get(fila + "/meus")).andExpect(status().isUnauthorized());
+        mvc.perform(multipart(fila + "/" + UUID.randomUUID() + "/andamentos")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Perfil.class, names = {"CIDADAO", "VEREADOR"})
+    void pedidosComDadosPessoaisSoParaAEquipe(Perfil perfil) throws Exception {
+        mvc.perform(get("/api/v1/atendimentos").param("municipioId", CIDADE_A.toString()).with(logado(perfil)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/atendimentos/" + UUID.randomUUID() + "/anexos/" + UUID.randomUUID()).with(logado(perfil)))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/v1/atendimentos/" + UUID.randomUUID() + "/andamentos").with(logado(perfil)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void filaDeOutraPrefeituraEBloqueada() throws Exception {
+        for (String rota : new String[]{"/api/v1/atendimentos", "/api/v1/atendimentos/resumo", "/api/v1/setores"}) {
+            mvc.perform(get(rota).param("municipioId", CIDADE_B.toString()).with(logado(Perfil.ADMIN)))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void soAdministradorMudaSetores() throws Exception {
+        mvc.perform(delete("/api/v1/setores/" + UUID.randomUUID()).with(logado(Perfil.SERVIDOR))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/setores/" + UUID.randomUUID()).with(logado(Perfil.ADMIN))).andExpect(status().isNoContent());
     }
 
     @Test

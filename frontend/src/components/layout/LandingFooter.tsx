@@ -45,7 +45,7 @@ export default function LandingFooter() {
             <ul className="space-y-2.5 text-sm">
               <li><Link to="/cadastro"  className="hover:text-white transition-colors">Criar conta</Link></li>
               <li><Link to="/login"     className="hover:text-white transition-colors">Entrar</Link></li>
-              <li><Link to="/denuncias" className="hover:text-white transition-colors">Registrar Denúncia</Link></li>
+              <li><Link to="/atendimento" className="hover:text-white transition-colors">Atendimento ao cidadão</Link></li>
             </ul>
           </div>
         </div>

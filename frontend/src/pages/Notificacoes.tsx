@@ -26,7 +26,7 @@ const MODULO_ROUTE: Record<string, string> = {
   cemiterio:      '/app/cemiterio',
   infraestrutura: '/app/infraestrutura',
   'meio-ambiente':'/app/meio-ambiente',
-  denuncias:      '/app/denuncias',
+  atendimentos:   '/app/atendimentos',
 }
 
 function NivelBadge({ nivel }: { nivel: string }) {
@@ -49,7 +49,7 @@ function NivelBadge({ nivel }: { nivel: string }) {
 
 function TipoIcon({ tipo }: { tipo: string }) {
   const cls = 'flex-shrink-0'
-  if (tipo === 'DENUNCIA')  return <MessageSquareWarning size={18} className={`${cls} text-orange-500`} />
+  if (tipo === 'ATENDIMENTO')  return <MessageSquareWarning size={18} className={`${cls} text-orange-500`} />
   if (tipo === 'CONTRATO')  return <FileText size={18} className={`${cls} text-purple-500`} />
   return <Bell size={18} className={`${cls} text-slate-500`} />
 }

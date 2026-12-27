@@ -1,7 +1,7 @@
 package br.com.primecidade360.service;
 
 import br.com.primecidade360.dto.DashboardSummaryResponse;
-import br.com.primecidade360.entity.Denuncia;
+import br.com.primecidade360.entity.Atendimento;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.Obra;
 import br.com.primecidade360.repository.*;
@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.stream.Collectors;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -28,7 +30,7 @@ public class DashboardService {
     private final ImpostoEmpresaRepository impostoEmpresaRepository;
     private final ObraRepository obraRepository;
     private final ContratoRepository contratoRepository;
-    private final DenunciaRepository denunciaRepository;
+    private final AtendimentoRepository atendimentoRepository;
     private final ReceitaRepository receitaRepository;
     private final DespesaRepository despesaRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -50,11 +52,13 @@ public class DashboardService {
         BigDecimal valorTotalContratos = contratoRepository.sumValorByMunicipio(municipioId);
         if (valorTotalContratos == null) valorTotalContratos = BigDecimal.ZERO;
 
-        // Denúncias
-        Long totalDenuncias = denunciaRepository.countByMunicipio(municipioId);
-        Long denunciasAbertas = denunciaRepository.countByMunicipioAndStatus(municipioId, Denuncia.StatusDenuncia.ABERTA);
-        Long denunciasEmAndamento = denunciaRepository.countByMunicipioAndStatus(municipioId, Denuncia.StatusDenuncia.EM_ANDAMENTO);
-        Long denunciasResolvidas = denunciaRepository.countByMunicipioAndStatus(municipioId, Denuncia.StatusDenuncia.RESOLVIDA);
+        // Atendimentos (protocolo, ouvidoria e pedidos de informação)
+        Map<Object, Long> atendimentos = atendimentoRepository.contarPorStatus(municipioId).stream()
+                .collect(Collectors.toMap(l -> l[0], l -> (Long) l[1]));
+        long totalAtendimentos = atendimentos.values().stream().mapToLong(Long::longValue).sum();
+        long atendimentosConcluidos = atendimentos.getOrDefault(Atendimento.Status.CONCLUIDO, 0L);
+        long atendimentosPendentes = totalAtendimentos - atendimentosConcluidos
+                - atendimentos.getOrDefault(Atendimento.Status.ARQUIVADO, 0L);
 
         // Financeiro do mês atual
         LocalDate inicioMes = LocalDate.now().withDayOfMonth(1);
@@ -111,10 +115,9 @@ public class DashboardService {
                 .percentualObrasConcluidas(Math.round(percentualConcluidas * 10.0) / 10.0)
                 .totalContratos(totalContratos)
                 .valorTotalContratos(valorTotalContratos)
-                .totalDenuncias(totalDenuncias)
-                .denunciasAbertas(denunciasAbertas)
-                .denunciasEmAndamento(denunciasEmAndamento)
-                .denunciasResolvidas(denunciasResolvidas)
+                .totalAtendimentos(totalAtendimentos)
+                .atendimentosPendentes(atendimentosPendentes)
+                .atendimentosConcluidos(atendimentosConcluidos)
                 .receitaMes(receitaMes)
                 .despesaMes(despesaMes)
                 .indicadoresAcimaMetа(0L)

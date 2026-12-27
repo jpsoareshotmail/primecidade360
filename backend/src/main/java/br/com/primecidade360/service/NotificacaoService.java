@@ -71,30 +71,30 @@ public class NotificacaoService {
                 .build());
         }, municipioId.toString());
 
-        // ── 2. Denúncias abertas / urgentes ───────────────────────
-        String sqlDenuncias = """
-            SELECT id::text, protocolo, titulo, status, prioridade, criado_em
-            FROM denuncias
+        // ── 2. Atendimentos vencidos, vencendo ou urgentes ────────
+        String sqlAtendimentos = """
+            SELECT id::text, protocolo, titulo, prioridade, criado_em, prazo - CURRENT_DATE AS dias
+            FROM atendimentos
             WHERE municipio_id = ?::uuid
-              AND status IN ('ABERTA','EM_ANDAMENTO','EM_ANALISE')
-            ORDER BY
-              CASE prioridade WHEN 'URGENTE' THEN 1 WHEN 'ALTA' THEN 2 ELSE 3 END,
-              criado_em DESC
+              AND status NOT IN ('CONCLUIDO','ARQUIVADO')
+              AND (prazo <= CURRENT_DATE + 5 OR prioridade = 'URGENTE')
+            ORDER BY prazo, criado_em
             LIMIT 20
             """;
 
-        jdbc.query(sqlDenuncias, rs -> {
-            String prioridade = rs.getString("prioridade");
-            String nivel = "URGENTE".equals(prioridade) ? "CRITICO" : "AVISO".equals(prioridade) ? "INFO" : "AVISO";
-            String status = rs.getString("status");
+        jdbc.query(sqlAtendimentos, rs -> {
+            int dias = rs.getInt("dias");
+            boolean urgente = "URGENTE".equals(rs.getString("prioridade"));
+            String prazo = dias < 0 ? "Prazo vencido há " + -dias + " dia(s)"
+                    : dias == 0 ? "O prazo vence hoje" : "Prazo vence em " + dias + " dia(s)";
             result.add(NotificacaoResponse.builder()
                 .id(rs.getString("id"))
-                .tipo("DENUNCIA")
-                .nivel(nivel)
+                .tipo("ATENDIMENTO")
+                .nivel(dias < 0 || urgente ? "CRITICO" : "AVISO")
                 .titulo(rs.getString("titulo"))
-                .descricao("Protocolo " + rs.getString("protocolo") + " — " + labelStatus(status) + " · Prioridade " + prioridade)
-                .modulo("denuncias")
-                .moduloLabel("Denúncias")
+                .descricao("Protocolo " + rs.getString("protocolo") + " — " + prazo + (urgente ? " · Urgente" : ""))
+                .modulo("atendimentos")
+                .moduloLabel("Atendimento")
                 .criadoEm(rs.getTimestamp("criado_em").toLocalDateTime())
                 .build());
         }, municipioId.toString());
@@ -148,15 +148,6 @@ public class NotificacaoService {
             case "regulacao-leitos"          -> "Regulação de Leitos";
             case "conformidade-lrf"          -> "Conformidade LRF";
             default -> slug;
-        };
-    }
-
-    private String labelStatus(String status) {
-        return switch (status) {
-            case "ABERTA"       -> "Aberta";
-            case "EM_ANDAMENTO" -> "Em andamento";
-            case "EM_ANALISE"   -> "Em análise";
-            default -> status;
         };
     }
 }

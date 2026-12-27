@@ -10,6 +10,6 @@ export default function RequerLogin({ interno = false }: { interno?: boolean }) 
 
   if (loading) return <LoadingSpinner size="lg" />
   if (!user) return <Navigate to="/login" replace state={{ de: location.pathname }} />
-  if (interno && isCidadao(user.perfil)) return <Navigate to="/app/denuncias" replace />
+  if (interno && isCidadao(user.perfil)) return <Navigate to="/app/atendimento" replace />
   return <Outlet />
 }

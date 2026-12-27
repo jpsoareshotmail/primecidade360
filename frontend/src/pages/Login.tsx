@@ -226,9 +226,9 @@ export default function Login() {
 
             {/* Public access links */}
             <div className="grid grid-cols-2 gap-3">
-              <Link to="/denuncias"
+              <Link to="/atendimento"
                 className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">
-                Registrar Denúncia
+                Falar com a prefeitura
               </Link>
               <Link to="/app/transparencia"
                 className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">

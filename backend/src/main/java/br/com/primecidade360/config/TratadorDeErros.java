@@ -77,6 +77,7 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         if (e instanceof ResponseStatusException rse && rse.getReason() != null) {
             return resposta(status, rse.getReason());
         }
+        if (status.value() == 413) return resposta(status, "Arquivo muito grande. Cada um pode ter até 5 MB");
         return resposta(status, status.value() == 404 ? "Recurso não encontrado" : "Requisição inválida");
     }
 

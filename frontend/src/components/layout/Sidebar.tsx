@@ -2,17 +2,17 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Building2, BarChart3, MessageSquareWarning,
   FileText, Newspaper, LogOut, X, MapPin, Flower2, Users, UserCheck,
-  Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home,
+  Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home, Inbox,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { isCidadao } from '../../services/perfil'
+import { administrador, isCidadao } from '../../services/perfil'
 
 interface SidebarProps {
   open: boolean
   onClose: () => void
 }
 
-type NavItem = { to: string; icon: React.ElementType; label: string; adminOnly: boolean }
+type NavItem = { to: string; icon: React.ElementType; label: string; adminOnly: boolean; oculto?: string[] }
 type NavGroup = { grupo: string | null; items: NavItem[]; interno?: boolean }
 
 const navGroups: NavGroup[] = [
@@ -21,6 +21,7 @@ const navGroups: NavGroup[] = [
     interno: true,
     items: [
       { to: '/app/dashboard', icon: LayoutDashboard, label: 'Dashboard', adminOnly: false },
+      { to: '/app/atendimentos', icon: Inbox, label: 'Atendimentos', adminOnly: false, oculto: ['VEREADOR'] },
     ],
   },
   {
@@ -28,7 +29,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/app/obras',         icon: Building2,            label: 'Obras',         adminOnly: false },
       { to: '/app/indicadores',   icon: BarChart3,            label: 'Indicadores',   adminOnly: false },
-      { to: '/app/denuncias',     icon: MessageSquareWarning, label: 'Denúncias',     adminOnly: false },
+      { to: '/app/atendimento',   icon: MessageSquareWarning, label: 'Novo pedido',   adminOnly: false },
       { to: '/app/transparencia', icon: FileText,             label: 'Transparência', adminOnly: false },
       { to: '/app/noticias',      icon: Newspaper,            label: 'Notícias',      adminOnly: false },
     ],
@@ -105,7 +106,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           {navGroups.map((group, gi) => {
             if (group.interno && (!user || isCidadao(user.perfil))) return null
             const visible = group.items.filter(
-              item => !item.adminOnly || ['ADMIN', 'PREFEITO', 'VICE_PREFEITO', 'SECRETARIO'].includes(user?.perfil ?? '')
+              item => (!item.adminOnly || administrador(user?.perfil)) && !item.oculto?.includes(user?.perfil ?? '')
             )
             if (!visible.length) return null
             return (

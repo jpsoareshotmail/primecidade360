@@ -6,9 +6,7 @@ import type {
   IndicadorCategoriaResponse,
   ValorIndicadorResponse,
   ObraResponse,
-  DenunciaRequest,
   Prefeitura,
-  DenunciaResponse,
   ContratoResponse,
   DespesaResponse,
   ReceitaResponse,
@@ -45,7 +43,7 @@ api.interceptors.response.use(
       localStorage.removeItem('primecidade360_token')
       localStorage.removeItem('primecidade360_user')
       window.location.href = '/login?sessao=expirada'
-    } else if (error.config?.method === 'get' && status !== 404) {
+    } else if (error.config?.method === 'get' && status !== 404 && !error.config.url?.includes('/consulta/')) {
       window.dispatchEvent(new Event(EVENTO_FALHA_API))
     }
     return Promise.reject(error)
@@ -83,22 +81,9 @@ export const obraApi = {
     (await api.get<ObraResponse>(`/obras/${id}`)).data,
 }
 
-export const denunciaApi = {
-  getPrefeituras: async () =>
+export const prefeituraApi = {
+  getAll: async () =>
     (await api.get<Prefeitura[]>('/localidades/prefeituras')).data,
-  create: async (data: DenunciaRequest): Promise<DenunciaResponse> =>
-    (await api.post<DenunciaResponse>('/denuncias', data)).data,
-  /** Retorna null só quando o protocolo não existe; outras falhas são repassadas. */
-  getByProtocolo: async (protocolo: string): Promise<DenunciaResponse | null> => {
-    try {
-      return (await api.get<DenunciaResponse>(`/denuncias/${encodeURIComponent(protocolo)}`)).data
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 404) return null
-      throw err
-    }
-  },
-  getAll: async (municipioId: string) =>
-    (await api.get<DenunciaResponse[]>(`/denuncias?municipioId=${municipioId}`)).data,
 }
 
 export const transparenciaApi = {
@@ -136,10 +121,10 @@ export const moduloApi = {
     api.delete(`/modulos/${id}`),
 }
 
-/** Baixa um CSV protegido: window.open não enviaria o token de acesso. */
-export async function baixarCsv(url: string, nomeArquivo: string): Promise<void> {
+/** Baixa um arquivo protegido: window.open não enviaria o token de acesso. */
+export async function baixarArquivo(url: string, nomeArquivo: string, headers: Record<string, string> = {}): Promise<void> {
   try {
-    const { data } = await api.get<Blob>(url, { responseType: 'blob', timeout: 60000 })
+    const { data } = await api.get<Blob>(url, { responseType: 'blob', timeout: 60000, headers })
     const href = URL.createObjectURL(data)
     const link = document.createElement('a')
     link.href = href
@@ -150,5 +135,7 @@ export async function baixarCsv(url: string, nomeArquivo: string): Promise<void>
     window.alert('Não foi possível baixar o arquivo. Tente novamente.')
   }
 }
+
+export const baixarCsv = (url: string, nomeArquivo: string) => baixarArquivo(url, nomeArquivo)
 
 export default api

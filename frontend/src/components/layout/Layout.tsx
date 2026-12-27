@@ -10,7 +10,8 @@ const pageTitles: Record<string, string> = {
   '/app/dashboard':    'Dashboard',
   '/app/obras':        'Obras e Projetos',
   '/app/indicadores':  'Indicadores Municipais',
-  '/app/denuncias':    'Denúncias dos Cidadãos',
+  '/app/atendimento':  'Atendimento ao Cidadão',
+  '/app/atendimentos': 'Fila de Atendimento',
   '/app/transparencia':'Transparência Pública',
   '/app/noticias':     'Notícias',
   '/app/cemiterio':       'Cemitério Municipal',
@@ -48,7 +49,7 @@ export default function Layout() {
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header onMenuToggle={() => setSidebarOpen(true)} title={title} />
         <main className={`flex-1 overflow-y-auto p-4 sm:p-6 ${somenteLeitura(user?.perfil) ? 'somente-leitura' : ''}`}>
-          {!loading && !user && location.pathname !== '/app/denuncias' && (
+          {!loading && !user && location.pathname !== '/app/atendimento' && (
             <div className="mb-4 px-4 py-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-sm">
               Você está vendo o <strong>município de demonstração</strong>. Entre na sua conta para ver os dados da sua cidade.
             </div>

@@ -5,7 +5,7 @@ import PieChart from '../components/charts/PieChart'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import ErroCarregamento from '../components/ui/ErroCarregamento'
 import { ObraStatusBadge } from '../components/ui/StatusBadge'
-import { useDashboardSummary, useObras, useDenuncias, useNoticias, useIndicadoresPorCategoria } from '../hooks/useApi'
+import { useDashboardSummary, useObras, useResumoAtendimentos, useNoticias, useIndicadoresPorCategoria } from '../hooks/useApi'
 
 function formatCurrency(value: number) {
   if (value >= 1_000_000) return `R$ ${(value / 1_000_000).toFixed(1)}M`
@@ -16,7 +16,7 @@ function formatCurrency(value: number) {
 export default function Dashboard() {
   const { data: summary, isLoading: loadingSummary, isError, refetch } = useDashboardSummary()
   const { data: obras } = useObras()
-  const { data: denuncias } = useDenuncias()
+  const { data: atendimentos } = useResumoAtendimentos()
   const { data: noticias } = useNoticias()
   const { data: indicadores } = useIndicadoresPorCategoria()
 
@@ -39,18 +39,11 @@ export default function Dashboard() {
   }))
   const totalIndicadores = (indicadores ?? []).reduce((soma, cat) => soma + cat.totalIndicadores, 0)
 
-  const denunciasByCategoria = denuncias
-    ? Object.entries(
-        denuncias.reduce((acc, d) => {
-          acc[d.categoria || 'Outros'] = (acc[d.categoria || 'Outros'] || 0) + 1
-          return acc
-        }, {} as Record<string, number>)
-      ).map(([name, value], i) => ({
-        name,
-        value: value as number,
-        color: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'][i % 6],
-      }))
-    : []
+  const assuntos = Object.entries(atendimentos?.porAssunto ?? {}).sort(([, a], [, b]) => b - a)
+  const atendimentosPorAssunto = [
+    ...assuntos.slice(0, 5),
+    ...(assuntos.length > 5 ? [['Demais', assuntos.slice(5).reduce((s, [, n]) => s + n, 0)] as [string, number]] : []),
+  ].map(([name, value], i) => ({ name, value, color: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#64748b'][i] }))
 
   const top5Obras = obras?.slice(0, 5) || []
 
@@ -167,9 +160,9 @@ export default function Dashboard() {
           color="text-green-700"
         />
         <KPICard
-          title="Denúncias Abertas"
-          value={summary?.denunciasAbertas || 0}
-          subtitle={`${summary?.totalDenuncias || 0} no total`}
+          title="Atendimentos Pendentes"
+          value={summary?.atendimentosPendentes || 0}
+          subtitle={`${summary?.totalAtendimentos || 0} no total`}
           icon={<AlertTriangle size={20} className="text-amber-600" />}
           iconBg="bg-amber-100"
           color="text-amber-700"
@@ -232,9 +225,9 @@ export default function Dashboard() {
         </div>
 
         <div className="card">
-          <h3 className="text-sm font-semibold text-slate-700 mb-4">Denúncias por Categoria</h3>
-          {denunciasByCategoria.length > 0 ? (
-            <PieChart data={denunciasByCategoria} height={220} />
+          <h3 className="text-sm font-semibold text-slate-700 mb-4">Atendimentos por Assunto</h3>
+          {atendimentosPorAssunto.length > 0 ? (
+            <PieChart data={atendimentosPorAssunto} height={220} />
           ) : (
             <div className="flex items-center justify-center h-44 text-slate-400 text-sm">
               Sem dados disponíveis
