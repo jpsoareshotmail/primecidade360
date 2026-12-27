@@ -1,7 +1,7 @@
 -- =============================================================
 -- PrimeCidade 360 - Tabelas
 -- =============================================================
-SET search_path TO cidade360, public;
+SET search_path TO public;
 
 -- -------------------------------------------------------------
 -- MUNICIPIOS
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email           VARCHAR(200) NOT NULL UNIQUE,
     senha_hash      VARCHAR(255) NOT NULL,
     perfil          perfil_usuario NOT NULL DEFAULT 'CIDADAO',
-    municipio_id    UUID REFERENCES municipios(id) ON DELETE SET NULL,
+    municipio_id    UUID REFERENCES municipios(id) ON DELETE CASCADE,
     ativo           BOOLEAN NOT NULL DEFAULT TRUE,
     criado_em       TIMESTAMP NOT NULL DEFAULT NOW(),
     atualizado_em   TIMESTAMP NOT NULL DEFAULT NOW()
@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS indicadores (
 CREATE TABLE IF NOT EXISTS valores_indicador (
     id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     indicador_id    UUID NOT NULL REFERENCES indicadores(id) ON DELETE CASCADE,
+    municipio_id    UUID NOT NULL REFERENCES municipios(id) ON DELETE CASCADE,
     bairro_id       UUID REFERENCES bairros(id) ON DELETE SET NULL,
     valor           NUMERIC(15, 4) NOT NULL,
     data_referencia DATE NOT NULL,
@@ -222,4 +223,16 @@ CREATE TABLE IF NOT EXISTS noticias (
     data_publicacao TIMESTAMP,
     categoria       VARCHAR(100),
     criado_em       TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- -------------------------------------------------------------
+-- ACEITE DE TERMOS
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS aceite_termos (
+    id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    usuario_id   UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    versao       VARCHAR(20) NOT NULL DEFAULT '1.0',
+    ip           VARCHAR(45),
+    user_agent   TEXT,
+    aceito_em    TIMESTAMP NOT NULL DEFAULT NOW()
 );

@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "usuarios", schema = "cidade360")
+@Table(name = "usuarios")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,7 +18,16 @@ import java.util.UUID;
 public class Usuario {
 
     public enum Perfil {
-        ADMIN, GESTOR, CIDADAO, VEREADOR
+        // Admin tier — can manage users and all data
+        PREFEITO, VICE_PREFEITO, SECRETARIO, ADMIN,
+        // Gestor tier — can manage data
+        DIRETOR, COORDENADOR, ASSESSOR, GESTOR, FISCAL, TECNICO, SERVIDOR,
+        // Viewer tier — read-only
+        VEREADOR, PROCURADOR, CONTROLADOR, CIDADAO;
+
+        public boolean isAdminTier() {
+            return this == PREFEITO || this == VICE_PREFEITO || this == SECRETARIO || this == ADMIN;
+        }
     }
 
     @Id
@@ -35,7 +44,7 @@ public class Usuario {
     private String senhaHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, columnDefinition = "perfil_usuario")
+    @Column(nullable = false, length = 20)
     private Perfil perfil;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -45,6 +54,12 @@ public class Usuario {
     @Column(nullable = false)
     @Builder.Default
     private Boolean ativo = true;
+
+    @Column(name = "token_ativacao", length = 100, unique = true)
+    private String tokenAtivacao;
+
+    @Column(name = "token_ativacao_expiracao")
+    private LocalDateTime tokenAtivacaoExpiracao;
 
     @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)

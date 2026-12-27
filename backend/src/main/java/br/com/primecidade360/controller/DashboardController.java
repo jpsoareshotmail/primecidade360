@@ -31,7 +31,8 @@ public class DashboardController {
 
     @GetMapping("/indicadores")
     @Operation(summary = "Indicadores por categoria", description = "Retorna indicadores agrupados por categoria")
-    public ResponseEntity<List<IndicadorCategoriaResponse>> getIndicadores() {
-        return ResponseEntity.ok(indicadorService.findAllGroupedByCategoria());
+    public ResponseEntity<List<IndicadorCategoriaResponse>> getIndicadores(
+            @RequestParam(defaultValue = "11111111-0000-0000-0000-000000000001") UUID municipioId) {
+        return ResponseEntity.ok(indicadorService.findAllGroupedByCategoria(municipioId));
     }
 }

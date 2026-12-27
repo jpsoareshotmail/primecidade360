@@ -1,6 +1,6 @@
-# PrimeCidade 360
+# Cidade360
 
-Plataforma de inteligência municipal com visão 360° da cidade. Gerencia obras, indicadores, transparência pública, denúncias de cidadãos e notícias municipais.
+Plataforma de inteligência municipal com visão  da cidade. Gerencia obras, indicadores, transparência pública, denúncias de cidadãos e notícias municipais.
 
 ## Estrutura do Projeto
 
@@ -41,8 +41,16 @@ Os scripts SQL são executados automaticamente na ordem:
 
 ## 2. Backend (Spring Boot)
 
+Na primeira vez, crie o arquivo de configuração e preencha as senhas e a chave JWT:
+
 ```bash
 cd backend
+cp -n .env.example .env
+```
+
+Depois, inicie a API a partir da pasta `backend`:
+
+```bash
 mvn spring-boot:run
 ```
 

@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "valores_indicador", schema = "cidade360")
+@Table(name = "valores_indicador")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,6 +25,10 @@ public class ValorIndicador {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicador_id", nullable = false)
     private Indicador indicador;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "municipio_id")
+    private Municipio municipio;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bairro_id")

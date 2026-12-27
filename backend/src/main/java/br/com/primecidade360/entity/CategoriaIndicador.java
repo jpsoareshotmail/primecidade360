@@ -6,7 +6,7 @@ import lombok.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "categorias_indicador", schema = "cidade360")
+@Table(name = "categorias_indicador")
 @Getter
 @Setter
 @NoArgsConstructor

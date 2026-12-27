@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <defs>
+    <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect width="40" height="40" rx="9" fill="url(#logo-bg)"/>
+
+  <!-- City skyline silhouette - white -->
+  <!-- Base ground line -->
+  <rect x="5" y="30" width="30" height="3" rx="1" fill="white" opacity="0.9"/>
+
+  <!-- Building 1 - far left small -->
+  <rect x="5" y="23" width="5" height="7" rx="0.5" fill="white" opacity="0.9"/>
+
+  <!-- Building 2 - left medium -->
+  <rect x="11" y="19" width="6" height="11" rx="0.5" fill="white" opacity="0.9"/>
+  <!-- Antenna -->
+  <rect x="13.5" y="16" width="1" height="3" fill="white" opacity="0.9"/>
+
+  <!-- Building 3 - center TALL main tower -->
+  <rect x="18" y="11" width="7" height="19" rx="0.5" fill="white"/>
+  <!-- Tower steps -->
+  <rect x="19" y="9" width="5" height="3" rx="0.5" fill="white"/>
+  <rect x="20" y="7" width="3" height="3" rx="0.5" fill="white"/>
+  <!-- Spire -->
+  <rect x="21" y="4" width="1" height="4" fill="white"/>
+
+  <!-- Building 4 - right medium tall -->
+  <rect x="26" y="16" width="6" height="14" rx="0.5" fill="white" opacity="0.9"/>
+  <!-- Stepped roof -->
+  <rect x="27" y="14" width="4" height="3" rx="0.5" fill="white" opacity="0.85"/>
+
+  <!-- Building 5 - far right small -->
+  <rect x="33" y="22" width="4" height="8" rx="0.5" fill="white" opacity="0.9"/>
+
+  <!-- Windows (tiny dots) on center tower -->
+  <rect x="20" y="15" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
+  <rect x="22.5" y="15" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
+  <rect x="20" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
+  <rect x="22.5" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
+
+</svg>

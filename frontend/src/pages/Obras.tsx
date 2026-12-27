@@ -98,7 +98,7 @@ export default function Obras() {
   const [busca, setBusca] = useState('')
   const [selectedObra, setSelectedObra] = useState<ObraResponse | null>(null)
 
-  const { data: obras, isLoading } = useObras(undefined, status || undefined)
+  const { data: obras, isLoading } = useObras(status || undefined)
 
   const filteredObras = (obras || []).filter(o =>
     !busca || o.titulo.toLowerCase().includes(busca.toLowerCase()) ||

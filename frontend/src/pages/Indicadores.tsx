@@ -1,30 +1,31 @@
 import { useState } from 'react'
-import { TrendingUp, TrendingDown, Target, Heart, GraduationCap, Shield, DollarSign, Building2, Leaf } from 'lucide-react'
-import LineChart from '../components/charts/LineChart'
+import { TrendingUp, TrendingDown, Target, Heart, GraduationCap, Shield, DollarSign, Building2, Leaf, BarChart3 } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import LineChart from '../components/charts/LineChart'
 import { useIndicadoresPorCategoria, useIndicadorHistorico } from '../hooks/useApi'
 import type { IndicadorCategoriaResponse, IndicadorResponse } from '../types'
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  SAUDE: <Heart size={18} />,
-  EDUCACAO: <GraduationCap size={18} />,
-  SEGURANCA: <Shield size={18} />,
-  FINANCAS: <DollarSign size={18} />,
+  SAUDE:          <Heart size={18} />,
+  EDUCACAO:       <GraduationCap size={18} />,
+  SEGURANCA:      <Shield size={18} />,
+  FINANCAS:       <DollarSign size={18} />,
   INFRAESTRUTURA: <Building2 size={18} />,
-  MEIO_AMBIENTE: <Leaf size={18} />,
+  MEIO_AMBIENTE:  <Leaf size={18} />,
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  SAUDE: 'Saúde',
-  EDUCACAO: 'Educação',
-  SEGURANCA: 'Segurança',
-  FINANCAS: 'Finanças',
+  SAUDE:          'Saúde',
+  EDUCACAO:       'Educação',
+  SEGURANCA:      'Segurança',
+  FINANCAS:       'Finanças',
   INFRAESTRUTURA: 'Infraestrutura',
-  MEIO_AMBIENTE: 'Meio Ambiente',
+  MEIO_AMBIENTE:  'Meio Ambiente',
 }
 
 function IndicadorCard({ ind, selected, onSelect }: { ind: IndicadorResponse; selected: boolean; onSelect: () => void }) {
-  const hasVariacao = ind.variacaoPercentual !== null && ind.variacaoPercentual !== undefined
+  const hasVariacao = ind.variacaoPercentual != null
+  const hasValor = ind.ultimoValor != null
 
   return (
     <div
@@ -35,18 +36,18 @@ function IndicadorCard({ ind, selected, onSelect }: { ind: IndicadorResponse; se
     >
       <div className="flex items-start justify-between mb-2">
         <h4 className="text-sm font-semibold text-slate-800 leading-tight">{ind.nome}</h4>
-        {ind.acimaMetа ? (
+        {ind.acimaMetа && (
           <span className="text-green-600 flex-shrink-0" title="Acima da meta"><Target size={14} /></span>
-        ) : null}
+        )}
       </div>
 
       <div className="flex items-end justify-between">
         <div>
           <p className="text-2xl font-bold text-slate-800">
-            {ind.ultimoValor !== null
-              ? (ind.ultimoValor >= 1_000_000
-                ? `R$ ${(ind.ultimoValor / 1_000_000).toFixed(1)}M`
-                : ind.ultimoValor.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
+            {hasValor
+              ? (ind.ultimoValor! >= 1_000_000
+                ? `R$ ${(ind.ultimoValor! / 1_000_000).toFixed(1)}M`
+                : ind.ultimoValor!.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
               : '—'}
           </p>
           <p className="text-xs text-slate-400">{ind.unidadeMedida}</p>
@@ -62,7 +63,7 @@ function IndicadorCard({ ind, selected, onSelect }: { ind: IndicadorResponse; se
         )}
       </div>
 
-      {ind.metaValor && (
+      {ind.metaValor != null && (
         <div className="mt-2 pt-2 border-t border-slate-50">
           <div className="flex justify-between text-xs text-slate-400 mb-1">
             <span>Meta: {ind.metaValor.toLocaleString('pt-BR')}</span>
@@ -70,11 +71,11 @@ function IndicadorCard({ ind, selected, onSelect }: { ind: IndicadorResponse; se
               {ind.acimaMetа ? 'Atingida' : 'Em progresso'}
             </span>
           </div>
-          {ind.ultimoValor !== null && (
+          {hasValor && (
             <div className="bg-slate-100 rounded-full h-1.5">
               <div
                 className={`h-1.5 rounded-full ${ind.acimaMetа ? 'bg-green-500' : 'bg-amber-500'}`}
-                style={{ width: `${Math.min((ind.ultimoValor / ind.metaValor) * 100, 100)}%` }}
+                style={{ width: `${Math.min((ind.ultimoValor! / ind.metaValor) * 100, 100)}%` }}
               />
             </div>
           )}
@@ -89,7 +90,7 @@ function HistoricoChart({ indicadorId, nome, cor }: { indicadorId: string; nome:
 
   if (isLoading) return <LoadingSpinner size="sm" />
 
-  const data = (historico || []).map(v => ({
+  const chartData = (historico ?? []).map(v => ({
     data: new Date(v.dataReferencia).toLocaleDateString('pt-BR', { month: 'short' }),
     [nome]: v.valor,
   }))
@@ -98,7 +99,7 @@ function HistoricoChart({ indicadorId, nome, cor }: { indicadorId: string; nome:
     <div className="card mt-4">
       <h4 className="text-sm font-semibold text-slate-700 mb-3">Histórico: {nome}</h4>
       <LineChart
-        data={data}
+        data={chartData}
         lines={[{ key: nome, name: nome, color: cor }]}
         xKey="data"
         height={200}
@@ -110,12 +111,20 @@ function HistoricoChart({ indicadorId, nome, cor }: { indicadorId: string; nome:
 export default function Indicadores() {
   const [activeTab, setActiveTab] = useState(0)
   const [selectedIndicador, setSelectedIndicador] = useState<IndicadorResponse | null>(null)
-  const { data: categorias, isLoading } = useIndicadoresPorCategoria()
 
-  if (isLoading) return <LoadingSpinner size="lg" />
+  const { data: cats = [], isLoading } = useIndicadoresPorCategoria()
 
-  const cats = categorias || []
-  const activeCat: IndicadorCategoriaResponse | undefined = cats[activeTab]
+  const activeCat = cats[activeTab] ?? cats[0]
+
+  if (isLoading) return <LoadingSpinner />
+
+  if (!activeCat) return (
+    <div className="flex flex-col items-center justify-center py-24 text-slate-400">
+      <BarChart3 size={48} className="mb-4 opacity-30" />
+      <p className="font-medium text-slate-600">Nenhum indicador cadastrado</p>
+      <p className="text-sm mt-1">Os indicadores serão exibidos após configuração do módulo.</p>
+    </div>
+  )
 
   return (
     <div className="space-y-4">
@@ -132,8 +141,8 @@ export default function Indicadores() {
             }`}
             style={activeTab === i ? { backgroundColor: cat.categoriaCor } : {}}
           >
-            {CATEGORY_ICONS[cat.categoriaNome] || <span style={{ color: cat.categoriaCor }}>●</span>}
-            {CATEGORY_LABELS[cat.categoriaNome] || cat.categoriaNome}
+            {CATEGORY_ICONS[cat.categoriaNome] ?? <span style={{ color: cat.categoriaCor }}>●</span>}
+            {CATEGORY_LABELS[cat.categoriaNome] ?? cat.categoriaNome}
             <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeTab === i ? 'bg-white/20' : 'bg-slate-100'}`}>
               {cat.totalIndicadores}
             </span>
@@ -141,37 +150,38 @@ export default function Indicadores() {
         ))}
       </div>
 
-      {activeCat && (
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="font-semibold text-slate-800">{CATEGORY_LABELS[activeCat.categoriaNome] || activeCat.categoriaNome}</h3>
-              <p className="text-xs text-slate-400">
-                {activeCat.indicadoresAcimaMetа} de {activeCat.totalIndicadores} indicadores atingiram a meta
-              </p>
-            </div>
+      {/* Conteúdo da categoria ativa */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="font-semibold text-slate-800">
+              {CATEGORY_LABELS[activeCat.categoriaNome] ?? activeCat.categoriaNome}
+            </h3>
+            <p className="text-xs text-slate-400">
+              {activeCat.indicadoresAcimaMetа} de {activeCat.totalIndicadores} indicadores atingiram a meta
+            </p>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            {activeCat.indicadores.map(ind => (
-              <IndicadorCard
-                key={ind.id}
-                ind={ind}
-                selected={selectedIndicador?.id === ind.id}
-                onSelect={() => setSelectedIndicador(prev => prev?.id === ind.id ? null : ind)}
-              />
-            ))}
-          </div>
-
-          {selectedIndicador && (
-            <HistoricoChart
-              indicadorId={selectedIndicador.id}
-              nome={selectedIndicador.nome}
-              cor={activeCat.categoriaCor}
-            />
-          )}
         </div>
-      )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {activeCat.indicadores.map(ind => (
+            <IndicadorCard
+              key={ind.id}
+              ind={ind}
+              selected={selectedIndicador?.id === ind.id}
+              onSelect={() => setSelectedIndicador(prev => prev?.id === ind.id ? null : ind)}
+            />
+          ))}
+        </div>
+
+        {selectedIndicador && (
+          <HistoricoChart
+            indicadorId={selectedIndicador.id}
+            nome={selectedIndicador.nome}
+            cor={activeCat.categoriaCor}
+          />
+        )}
+      </div>
     </div>
   )
 }

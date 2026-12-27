@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "contratos", schema = "cidade360")
+@Table(name = "contratos")
 @Getter
 @Setter
 @NoArgsConstructor

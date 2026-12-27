@@ -6,10 +6,21 @@ import {
   denunciaApi,
   transparenciaApi,
   noticiaApi,
+  mockIndicadores,
+  generateMockHistorico,
 } from '../services/api'
+import { useAuth } from '../context/AuthContext'
 import type { DenunciaRequest, StatusObra } from '../types'
 
-export function useDashboardSummary(municipioId?: string) {
+const DEMO_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
+
+function useMunicipioId() {
+  const { user } = useAuth()
+  return user?.municipioId ?? DEMO_MUNICIPIO_ID
+}
+
+export function useDashboardSummary() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['dashboard', 'summary', municipioId],
     queryFn: () => dashboardApi.getSummary(municipioId),
@@ -24,21 +35,28 @@ export function useDashboardIndicadores() {
 }
 
 export function useIndicadoresPorCategoria() {
+  const municipioId = useMunicipioId()
+  const isDemo = municipioId === DEMO_MUNICIPIO_ID
   return useQuery({
-    queryKey: ['indicadores', 'categorias'],
-    queryFn: () => indicadorApi.getPorCategoria(),
+    queryKey: ['indicadores', 'categorias', municipioId],
+    queryFn: () => indicadorApi.getPorCategoria(municipioId),
+    placeholderData: isDemo ? mockIndicadores : undefined,
   })
 }
 
 export function useIndicadorHistorico(id: string, meses = 12) {
+  const municipioId = useMunicipioId()
+  const isDemo = municipioId === DEMO_MUNICIPIO_ID
   return useQuery({
-    queryKey: ['indicadores', id, 'historico', meses],
-    queryFn: () => indicadorApi.getHistorico(id, meses),
+    queryKey: ['indicadores', id, 'historico', municipioId, meses],
+    queryFn: () => indicadorApi.getHistorico(id, municipioId, meses),
     enabled: !!id,
+    placeholderData: isDemo ? () => generateMockHistorico(id) : undefined,
   })
 }
 
-export function useObras(municipioId?: string, status?: StatusObra) {
+export function useObras(status?: StatusObra) {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['obras', municipioId, status],
     queryFn: () => obraApi.getAll(municipioId, status),
@@ -53,7 +71,8 @@ export function useObra(id: string) {
   })
 }
 
-export function useDenuncias(municipioId?: string) {
+export function useDenuncias() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['denuncias', municipioId],
     queryFn: () => denunciaApi.getAll(municipioId),
@@ -70,36 +89,41 @@ export function useDenunciaByProtocolo(protocolo: string) {
 
 export function useCreateDenuncia() {
   const queryClient = useQueryClient()
+  const municipioId = useMunicipioId()
   return useMutation({
     mutationFn: (data: DenunciaRequest) => denunciaApi.create(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['denuncias'] })
+      queryClient.invalidateQueries({ queryKey: ['denuncias', municipioId] })
     },
   })
 }
 
-export function useContratos(municipioId?: string) {
+export function useContratos() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['transparencia', 'contratos', municipioId],
     queryFn: () => transparenciaApi.getContratos(municipioId),
   })
 }
 
-export function useDespesas(municipioId?: string) {
+export function useDespesas() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['transparencia', 'despesas', municipioId],
     queryFn: () => transparenciaApi.getDespesas(municipioId),
   })
 }
 
-export function useReceitas(municipioId?: string) {
+export function useReceitas() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['transparencia', 'receitas', municipioId],
     queryFn: () => transparenciaApi.getReceitas(municipioId),
   })
 }
 
-export function useNoticias(municipioId?: string) {
+export function useNoticias() {
+  const municipioId = useMunicipioId()
   return useQuery({
     queryKey: ['noticias', municipioId],
     queryFn: () => noticiaApi.getAll(municipioId),

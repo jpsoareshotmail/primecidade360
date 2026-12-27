@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 450" width="700" height="450">
+  <defs>
+    <linearGradient id="sky-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="water-lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="park-green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="700" height="450" fill="url(#sky-bg)"/>
+
+  <!-- ── BASE GRID (isometric-style flat city) ── -->
+
+  <!-- Main road grid - horizontal -->
+  <rect x="0" y="148" width="700" height="18" fill="#e2e8f0"/>
+  <rect x="0" y="238" width="700" height="18" fill="#e2e8f0"/>
+  <rect x="0" y="328" width="700" height="18" fill="#e2e8f0"/>
+
+  <!-- Road markings -->
+  <rect x="50" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="130" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="210" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="370" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="450" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="530" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+  <rect x="610" y="154" width="30" height="4" rx="2" fill="white" opacity="0.7"/>
+
+  <!-- Main road grid - vertical -->
+  <rect x="118" y="0" width="18" height="450" fill="#e2e8f0"/>
+  <rect x="248" y="0" width="18" height="450" fill="#e2e8f0"/>
+  <rect x="378" y="0" width="18" height="450" fill="#e2e8f0"/>
+  <rect x="508" y="0" width="18" height="450" fill="#e2e8f0"/>
+  <rect x="638" y="0" width="18" height="450" fill="#e2e8f0"/>
+
+  <!-- Road center lines vertical -->
+  <rect x="126" y="20" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="126" y="75" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="126" y="200" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="126" y="270" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="256" y="20" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="256" y="75" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+  <rect x="256" y="200" width="2" height="35" rx="1" fill="white" opacity="0.6"/>
+
+  <!-- ── CITY BLOCKS ── -->
+
+  <!-- Block 1 - top-left residential -->
+  <rect x="8" y="8" width="104" height="132" rx="4" fill="#f1f5f9"/>
+  <!-- Buildings in block -->
+  <rect x="16" y="16" width="40" height="30" rx="3" fill="#bfdbfe"/>
+  <rect x="62" y="16" width="42" height="30" rx="3" fill="#c7d2fe"/>
+  <rect x="16" y="54" width="28" height="25" rx="3" fill="#ddd6fe"/>
+  <rect x="50" y="54" width="54" height="25" rx="3" fill="#bfdbfe"/>
+  <rect x="16" y="86" width="50" height="28" rx="3" fill="#c7d2fe"/>
+  <rect x="72" y="86" width="32" height="28" rx="3" fill="#bfdbfe"/>
+  <rect x="16" y="120" width="35" height="14" rx="3" fill="#ddd6fe"/>
+  <rect x="57" y="120" width="47" height="14" rx="3" fill="#bfdbfe"/>
+  <!-- Sidewalk trees -->
+  <circle cx="15" cy="15" r="5" fill="#4ade80" opacity="0.8"/>
+  <circle cx="108" cy="15" r="5" fill="#22c55e" opacity="0.8"/>
+  <circle cx="15" cy="135" r="5" fill="#4ade80" opacity="0.8"/>
+  <circle cx="108" cy="135" r="5" fill="#22c55e" opacity="0.8"/>
+
+  <!-- Block 2 - top-center PARK / GREEN SPACE -->
+  <rect x="138" y="8" width="102" height="132" rx="4" fill="url(#park-green)"/>
+  <!-- Park path -->
+  <ellipse cx="189" cy="74" rx="35" ry="35" fill="none" stroke="#86efac" stroke-width="3" stroke-dasharray="5,3"/>
+  <circle cx="189" cy="74" r="15" fill="#4ade80"/>
+  <circle cx="189" cy="74" r="8" fill="#22c55e"/>
+  <!-- Park trees -->
+  <circle cx="148" cy="20" r="7" fill="#16a34a"/>
+  <circle cx="165" cy="15" r="6" fill="#22c55e"/>
+  <circle cx="210" cy="18" r="7" fill="#16a34a"/>
+  <circle cx="230" cy="22" r="6" fill="#22c55e"/>
+  <circle cx="148" cy="125" r="7" fill="#16a34a"/>
+  <circle cx="230" cy="120" r="7" fill="#22c55e"/>
+  <circle cx="155" cy="75" r="5" fill="#16a34a" opacity="0.8"/>
+  <circle cx="222" cy="72" r="5" fill="#16a34a" opacity="0.8"/>
+  <circle cx="189" cy="110" r="6" fill="#22c55e"/>
+  <circle cx="189" cy="40" r="6" fill="#22c55e"/>
+  <!-- Fountain -->
+  <circle cx="189" cy="74" r="4" fill="#7dd3fc"/>
+  <!-- Benches -->
+  <rect x="168" y="90" width="14" height="4" rx="2" fill="#a16207"/>
+  <rect x="196" y="55" width="14" height="4" rx="2" fill="#a16207"/>
+
+  <!-- Block 3 - top-right commercial -->
+  <rect x="268" y="8" width="102" height="132" rx="4" fill="#f8fafc"/>
+  <rect x="276" y="15" width="45" height="55" rx="3" fill="#a5b4fc"/>
+  <rect x="327" y="15" width="35" height="40" rx="3" fill="#93c5fd"/>
+  <rect x="276" y="78" width="86" height="30" rx="3" fill="#bfdbfe"/>
+  <rect x="276" y="114" width="38" height="20" rx="3" fill="#c7d2fe"/>
+  <rect x="320" y="108" width="42" height="26" rx="3" fill="#a5b4fc"/>
+  <!-- Building shadow detail -->
+  <rect x="280" y="18" width="37" height="49" rx="2" fill="#818cf8" opacity="0.3"/>
+
+  <!-- Block 4 - right commercial tall -->
+  <rect x="398" y="8" width="102" height="132" rx="4" fill="#f1f5f9"/>
+  <rect x="406" y="12" width="86" height="70" rx="3" fill="#e0e7ff"/>
+  <rect x="414" y="18" width="70" height="58" rx="2" fill="#c7d2fe"/>
+  <!-- Large office building -->
+  <rect x="420" y="24" width="58" height="46" rx="2" fill="#a5b4fc"/>
+  <!-- Windows grid on big building -->
+  <rect x="426" y="30" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="440" y="30" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="454" y="30" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="468" y="30" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="426" y="42" width="8" height="6" rx="1" fill="white" opacity="0.5"/>
+  <rect x="440" y="42" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="454" y="42" width="8" height="6" rx="1" fill="white" opacity="0.5"/>
+  <rect x="468" y="42" width="8" height="6" rx="1" fill="white" opacity="0.7"/>
+  <rect x="406" y="88" width="86" height="36" rx="3" fill="#bfdbfe"/>
+  <rect x="406" y="128" width="40" height="16" rx="3" fill="#93c5fd"/>
+  <rect x="452" y="122" width="40" height="22" rx="3" fill="#bfdbfe"/>
+
+  <!-- Block 5 - far right -->
+  <rect x="528" y="8" width="164" height="132" rx="4" fill="#f8fafc"/>
+  <rect x="536" y="14" width="55" height="45" rx="3" fill="#fde68a"/>
+  <rect x="597" y="14" width="87" height="60" rx="3" fill="#fed7aa"/>
+  <rect x="536" y="65" width="148" height="40" rx="3" fill="#fef3c7"/>
+  <rect x="536" y="112" width="68" height="22" rx="3" fill="#fde68a"/>
+  <rect x="610" y="108" width="74" height="26" rx="3" fill="#fed7aa"/>
+
+  <!-- ── SECOND ROW BLOCKS ── -->
+
+  <!-- Block 6 - left mixed -->
+  <rect x="8" y="172" width="104" height="58" rx="4" fill="#f1f5f9"/>
+  <rect x="16" y="178" width="50" height="28" rx="3" fill="#c7d2fe"/>
+  <rect x="72" y="178" width="32" height="28" rx="3" fill="#bfdbfe"/>
+  <rect x="16" y="212" width="88" height="14" rx="3" fill="#ddd6fe"/>
+
+  <!-- Block 7 - LAKE / WATER body -->
+  <rect x="138" y="172" width="102" height="58" rx="8" fill="url(#water-lake)"/>
+  <!-- Water ripples -->
+  <ellipse cx="189" cy="201" rx="30" ry="15" fill="none" stroke="white" stroke-width="1.5" opacity="0.5"/>
+  <ellipse cx="189" cy="201" rx="18" ry="8" fill="none" stroke="white" stroke-width="1" opacity="0.4"/>
+  <circle cx="175" cy="192" r="3" fill="white" opacity="0.4"/>
+  <circle cx="205" cy="208" r="2" fill="white" opacity="0.3"/>
+  <!-- Boats -->
+  <ellipse cx="165" cy="205" rx="8" ry="3" fill="white" opacity="0.7"/>
+  <ellipse cx="212" cy="195" rx="6" ry="2.5" fill="white" opacity="0.6"/>
+
+  <!-- Block 8 - Central PLAZA / SQUARE -->
+  <rect x="268" y="172" width="102" height="58" rx="4" fill="#fef9c3"/>
+  <!-- Plaza paving pattern -->
+  <rect x="280" y="182" width="78" height="38" rx="3" fill="#fef08a"/>
+  <rect x="295" y="187" width="48" height="28" rx="2" fill="#fde047"/>
+  <!-- Central monument/fountain -->
+  <circle cx="319" cy="201" r="8" fill="#fbbf24"/>
+  <circle cx="319" cy="201" r="5" fill="#f59e0b"/>
+  <!-- Plaza trees -->
+  <circle cx="283" cy="185" r="4" fill="#22c55e"/>
+  <circle cx="354" cy="185" r="4" fill="#22c55e"/>
+  <circle cx="283" cy="225" r="4" fill="#16a34a"/>
+  <circle cx="354" cy="225" r="4" fill="#16a34a"/>
+  <!-- People dots -->
+  <circle cx="310" cy="196" r="2" fill="#92400e"/>
+  <circle cx="328" cy="208" r="2" fill="#92400e"/>
+  <circle cx="315" cy="212" r="2" fill="#92400e"/>
+
+  <!-- Block 9 - residential -->
+  <rect x="398" y="172" width="102" height="58" rx="4" fill="#f1f5f9"/>
+  <rect x="406" y="178" width="86" height="22" rx="3" fill="#bfdbfe"/>
+  <rect x="406" y="206" width="40" height="20" rx="3" fill="#c7d2fe"/>
+  <rect x="452" y="208" width="40" height="18" rx="3" fill="#bfdbfe"/>
+
+  <!-- Block 10 - commercial -->
+  <rect x="528" y="172" width="164" height="58" rx="4" fill="#f8fafc"/>
+  <rect x="536" y="178" width="70" height="44" rx="3" fill="#fde68a"/>
+  <rect x="612" y="178" width="72" height="22" rx="3" fill="#fed7aa"/>
+  <rect x="612" y="206" width="72" height="16" rx="3" fill="#fef3c7"/>
+
+  <!-- ── THIRD ROW BLOCKS ── -->
+
+  <!-- Block 11 -->
+  <rect x="8" y="262" width="104" height="58" rx="4" fill="#f1f5f9"/>
+  <rect x="16" y="268" width="88" height="44" rx="3" fill="#c7d2fe"/>
+  <rect x="20" y="272" width="40" height="36" rx="2" fill="#a5b4fc"/>
+  <rect x="66" y="272" width="34" height="20" rx="2" fill="#818cf8"/>
+
+  <!-- Block 12 - Industrial/warehouse -->
+  <rect x="138" y="262" width="102" height="58" rx="4" fill="#f8fafc"/>
+  <rect x="146" y="268" width="86" height="44" rx="2" fill="#e2e8f0"/>
+  <rect x="152" y="274" width="74" height="32" rx="1" fill="#cbd5e1"/>
+  <!-- Roof detail -->
+  <line x1="152" y1="280" x2="226" y2="280" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="152" y1="290" x2="226" y2="290" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Block 13 - Hospital/civic -->
+  <rect x="268" y="262" width="102" height="58" rx="4" fill="#f0fdf4"/>
+  <rect x="276" y="268" width="86" height="44" rx="3" fill="#dcfce7"/>
+  <rect x="298" y="270" width="42" height="40" rx="2" fill="#86efac"/>
+  <!-- Cross symbol -->
+  <rect x="314" y="276" width="10" height="28" rx="2" fill="white"/>
+  <rect x="307" y="283" width="24" height="10" rx="2" fill="white"/>
+  <!-- Trees around -->
+  <circle cx="278" cy="270" r="4" fill="#16a34a"/>
+  <circle cx="360" cy="270" r="4" fill="#22c55e"/>
+  <circle cx="278" cy="308" r="4" fill="#16a34a"/>
+  <circle cx="360" cy="308" r="4" fill="#22c55e"/>
+
+  <!-- Block 14 -->
+  <rect x="398" y="262" width="102" height="58" rx="4" fill="#f1f5f9"/>
+  <rect x="406" y="268" width="86" height="44" rx="3" fill="#bfdbfe"/>
+
+  <!-- Block 15 -->
+  <rect x="528" y="262" width="164" height="58" rx="4" fill="#f8fafc"/>
+  <rect x="536" y="268" width="148" height="44" rx="3" fill="#fde68a"/>
+
+  <!-- ── FOURTH ROW BLOCKS ── -->
+
+  <!-- Block 16 -->
+  <rect x="8" y="352" width="104" height="90" rx="4" fill="#f1f5f9"/>
+  <rect x="16" y="360" width="88" height="74" rx="3" fill="#ddd6fe"/>
+  <rect x="20" y="364" width="80" height="60" rx="2" fill="#c4b5fd"/>
+
+  <!-- Block 17 - Park/Recreation -->
+  <rect x="138" y="352" width="102" height="90" rx="4" fill="url(#park-green)"/>
+  <circle cx="180" cy="380" r="10" fill="#16a34a"/>
+  <circle cx="220" cy="390" r="8" fill="#22c55e"/>
+  <circle cx="160" cy="420" r="9" fill="#16a34a"/>
+  <circle cx="210" cy="425" r="7" fill="#22c55e"/>
+  <rect x="155" y="408" width="70" height="4" rx="2" fill="#a3e635" opacity="0.8"/>
+
+  <!-- Block 18 -->
+  <rect x="268" y="352" width="102" height="90" rx="4" fill="#f8fafc"/>
+  <rect x="276" y="360" width="86" height="74" rx="3" fill="#e0e7ff"/>
+  <rect x="280" y="364" width="78" height="62" rx="2" fill="#c7d2fe"/>
+
+  <!-- Block 19 - Stadium/Sports -->
+  <rect x="398" y="352" width="102" height="90" rx="4" fill="#f0fdf4"/>
+  <ellipse cx="449" cy="397" rx="44" ry="36" fill="#86efac"/>
+  <ellipse cx="449" cy="397" rx="34" ry="27" fill="#4ade80"/>
+  <ellipse cx="449" cy="397" rx="24" ry="17" fill="#22c55e"/>
+  <rect x="439" y="390" width="20" height="14" rx="2" fill="#16a34a"/>
+  <!-- Track -->
+  <ellipse cx="449" cy="397" rx="44" ry="36" fill="none" stroke="#f0fdf4" stroke-width="3"/>
+
+  <!-- Block 20 -->
+  <rect x="528" y="352" width="164" height="90" rx="4" fill="#f1f5f9"/>
+  <rect x="536" y="360" width="148" height="74" rx="3" fill="#bfdbfe"/>
+
+  <!-- ── STREET TREES (sidewalk) ── -->
+  <!-- Along main roads -->
+  <circle cx="128" cy="145" r="4" fill="#22c55e" opacity="0.8"/>
+  <circle cx="128" cy="165" r="4" fill="#16a34a" opacity="0.8"/>
+  <circle cx="258" cy="145" r="4" fill="#22c55e" opacity="0.8"/>
+  <circle cx="258" cy="165" r="4" fill="#16a34a" opacity="0.8"/>
+  <circle cx="388" cy="145" r="4" fill="#22c55e" opacity="0.8"/>
+  <circle cx="388" cy="165" r="4" fill="#16a34a" opacity="0.8"/>
+  <circle cx="518" cy="145" r="4" fill="#22c55e" opacity="0.8"/>
+  <circle cx="518" cy="165" r="4" fill="#16a34a" opacity="0.8"/>
+  <circle cx="648" cy="145" r="4" fill="#22c55e" opacity="0.8"/>
+
+  <!-- ── CARS on roads ── -->
+  <rect x="135" y="152" width="14" height="8" rx="2" fill="#60a5fa"/>
+  <rect x="280" y="245" width="14" height="8" rx="2" fill="#f87171"/>
+  <rect x="420" y="152" width="14" height="8" rx="2" fill="#34d399"/>
+  <rect x="550" y="335" width="8" height="14" rx="2" fill="#a78bfa"/>
+  <rect x="125" y="300" width="8" height="14" rx="2" fill="#fbbf24"/>
+
+  <!-- ── COMPASS ROSE (bottom right) ── -->
+  <circle cx="660" cy="415" r="22" fill="white" opacity="0.9" stroke="#cbd5e1" stroke-width="1"/>
+  <polygon points="660,395 655,410 660,408 665,410" fill="#3b82f6"/>
+  <polygon points="660,435 655,420 660,422 665,420" fill="#94a3b8"/>
+  <polygon points="640,415 655,410 653,415 655,420" fill="#94a3b8"/>
+  <polygon points="680,415 665,420 667,415 665,410" fill="#94a3b8"/>
+  <circle cx="660" cy="415" r="3" fill="#3b82f6"/>
+  <text x="660" y="392" text-anchor="middle" font-size="6" fill="#3b82f6" font-weight="bold">N</text>
+
+</svg>

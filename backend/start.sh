@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PORT=8080
+LOG_FILE="backend.log"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+cd "$SCRIPT_DIR"
+
+# Para qualquer processo existente na porta antes de subir
+PIDS=$(lsof -ti tcp:$PORT 2>/dev/null || true)
+if [ -n "$PIDS" ]; then
+  echo "Porta $PORT em uso. Encerrando processo(s): $PIDS"
+  echo "$PIDS" | xargs kill -15
+  sleep 2
+  REMAINING=$(lsof -ti tcp:$PORT 2>/dev/null || true)
+  [ -n "$REMAINING" ] && echo "$REMAINING" | xargs kill -9
+fi
+
+echo "Iniciando backend... (log em $LOG_FILE)"
+nohup mvn spring-boot:run > "$LOG_FILE" 2>&1 &
+echo $! > backend.pid
+
+echo "Aguardando aplicação subir na porta $PORT..."
+for i in $(seq 1 30); do
+  if lsof -ti tcp:$PORT > /dev/null 2>&1; then
+    echo "Backend iniciado! (PID: $(cat backend.pid))"
+    echo "Logs: tail -f $SCRIPT_DIR/$LOG_FILE"
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "Timeout: backend não respondeu em 30s. Verifique $LOG_FILE"
+exit 1

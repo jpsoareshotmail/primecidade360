@@ -1,21 +1,44 @@
 spring:
+  config:
+    import: "optional:file:.env[.properties]"
   datasource:
-    url: jdbc:postgresql://localhost:5432/primecidade360
-    username: primecidade360
-    password: primecidade360@2024
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/primecidade360}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        default_schema: cidade360
+        default_schema: public
         format_sql: true
+  mail:
+    host: ${MAIL_HOST:email-ssl.com.br}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USER:noreply@primety.com.br}
+    password: ${MAIL_PASS}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+            trust: "*"
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
+            fallback: false
+          connectiontimeout: 15000
+          timeout: 15000
+          writetimeout: 15000
+        debug: false
+
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -27,8 +50,9 @@ server:
     context-path: /
 
 app:
+  base-url: ${APP_BASE_URL:http://localhost:5173}
   jwt:
-    secret: primecidade360-jwt-secret-key-2024-very-long-secure-string-minimum-256-bits
+    secret: ${JWT_SECRET}
     expiration: 86400000
 
 management:

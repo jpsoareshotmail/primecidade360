@@ -1,7 +1,8 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Building2, BarChart3, MessageSquareWarning,
-  FileText, Newspaper, LogOut, X, MapPin
+  FileText, Newspaper, LogOut, X, MapPin, Flower2, Users, UserCheck,
+  Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
@@ -10,17 +11,57 @@ interface SidebarProps {
   onClose: () => void
 }
 
-const navItems = [
-  { to: '/',              icon: LayoutDashboard,        label: 'Dashboard' },
-  { to: '/obras',         icon: Building2,              label: 'Obras' },
-  { to: '/indicadores',   icon: BarChart3,              label: 'Indicadores' },
-  { to: '/denuncias',     icon: MessageSquareWarning,   label: 'Denúncias' },
-  { to: '/transparencia', icon: FileText,               label: 'Transparência' },
-  { to: '/noticias',      icon: Newspaper,              label: 'Notícias' },
+type NavItem = { to: string; icon: React.ElementType; label: string; adminOnly: boolean }
+type NavGroup = { grupo: string | null; items: NavItem[] }
+
+const navGroups: NavGroup[] = [
+  {
+    grupo: null,
+    items: [
+      { to: '/app/dashboard', icon: LayoutDashboard, label: 'Dashboard', adminOnly: false },
+    ],
+  },
+  {
+    grupo: 'Gestão',
+    items: [
+      { to: '/app/obras',         icon: Building2,            label: 'Obras',         adminOnly: false },
+      { to: '/app/indicadores',   icon: BarChart3,            label: 'Indicadores',   adminOnly: false },
+      { to: '/app/denuncias',     icon: MessageSquareWarning, label: 'Denúncias',     adminOnly: false },
+      { to: '/app/transparencia', icon: FileText,             label: 'Transparência', adminOnly: false },
+      { to: '/app/noticias',      icon: Newspaper,            label: 'Notícias',      adminOnly: false },
+    ],
+  },
+  {
+    grupo: 'Setores Municipais',
+    items: [
+      { to: '/app/saude',          icon: Heart,        label: 'Saúde',          adminOnly: false },
+      { to: '/app/educacao',       icon: GraduationCap,label: 'Educação',       adminOnly: false },
+      { to: '/app/seguranca',      icon: ShieldCheck,  label: 'Segurança',      adminOnly: false },
+      { to: '/app/financas',       icon: DollarSign,   label: 'Finanças',       adminOnly: false },
+      { to: '/app/infraestrutura', icon: Hammer,       label: 'Infraestrutura', adminOnly: false },
+      { to: '/app/meio-ambiente',  icon: Leaf,         label: 'Meio Ambiente',  adminOnly: false },
+      { to: '/app/cemiterio',      icon: Flower2,      label: 'Cemitério',      adminOnly: false },
+    ],
+  },
+  {
+    grupo: 'Administração',
+    items: [
+      { to: '/app/municipes', icon: UserCheck, label: 'Munícipes',  adminOnly: false },
+      { to: '/app/empresas',  icon: Store,     label: 'Empresas',   adminOnly: false },
+      { to: '/app/imoveis',   icon: Home,      label: 'Imóveis',    adminOnly: false },
+      { to: '/app/usuarios',  icon: Users,     label: 'Equipe',     adminOnly: true  },
+    ],
+  },
 ]
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
+  }
 
   return (
     <>
@@ -38,12 +79,16 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Logo */}
         <div className="flex items-center justify-between px-5 py-5 border-b border-slate-700">
           <div className="flex items-center gap-2.5">
-            <div className="bg-primary-600 rounded-lg p-1.5">
+            <div className="bg-primary-600 rounded-lg p-1.5 flex-shrink-0">
               <MapPin size={18} className="text-white" />
             </div>
-            <div>
-              <h1 className="text-white font-bold text-sm leading-tight">PrimeCidade</h1>
-              <span className="text-primary-400 text-xs font-medium">360°</span>
+            <div className="min-w-0">
+              <h1 className="text-white font-bold text-sm leading-tight">Cidade360</h1>
+              {user?.municipioNome && (
+                <p className="text-slate-400 text-xs truncate leading-tight mt-0.5">
+                  {user.municipioNome}{user.municipioEstado ? ` - ${user.municipioEstado}` : ''}
+                </p>
+              )}
             </div>
           </div>
           <button onClick={onClose} className="lg:hidden text-slate-400 hover:text-white">
@@ -52,38 +97,61 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          {navItems.map(item => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 ${
-                  isActive
-                    ? 'bg-primary-700 text-white'
-                    : 'text-slate-400 hover:bg-sidebar-hover hover:text-white'
-                }`
-              }
-            >
-              <item.icon size={18} />
-              {item.label}
-            </NavLink>
-          ))}
+        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+          {navGroups.map((group, gi) => {
+            const visible = group.items.filter(
+              item => !item.adminOnly || ['ADMIN', 'PREFEITO', 'VICE_PREFEITO', 'SECRETARIO'].includes(user?.perfil ?? '')
+            )
+            if (!visible.length) return null
+            return (
+              <div key={gi} className="mb-3">
+                {group.grupo && (
+                  <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    {group.grupo}
+                  </p>
+                )}
+                <div className="space-y-0.5">
+                  {visible.map(item => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                          isActive
+                            ? 'bg-primary-700 text-white'
+                            : 'text-slate-400 hover:bg-sidebar-hover hover:text-white'
+                        }`
+                      }
+                    >
+                      <item.icon size={18} />
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
         </nav>
 
         {/* User */}
         <div className="px-3 py-4 border-t border-slate-700">
           {user ? (
             <div className="flex items-center gap-3 px-3 py-2.5">
-              <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                {user.nome.charAt(0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-white text-xs font-medium truncate">{user.nome}</p>
-                <p className="text-slate-400 text-xs truncate">{user.perfil}</p>
-              </div>
-              <button onClick={logout} className="text-slate-400 hover:text-white" title="Sair">
+              <NavLink
+                to="/app/perfil"
+                onClick={onClose}
+                className="flex items-center gap-3 flex-1 min-w-0 hover:opacity-80 transition-opacity"
+              >
+                <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                  {user.nome.charAt(0)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-white text-xs font-medium truncate">{user.nome}</p>
+                  <p className="text-slate-400 text-xs truncate">{user.perfil}</p>
+                </div>
+              </NavLink>
+              <button onClick={handleLogout} className="text-slate-400 hover:text-white" title="Sair">
                 <LogOut size={16} />
               </button>
             </div>

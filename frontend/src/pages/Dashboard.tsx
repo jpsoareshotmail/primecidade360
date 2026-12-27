@@ -1,4 +1,4 @@
-import { Building2, FileText, AlertTriangle, DollarSign, TrendingUp, Newspaper, CheckCircle } from 'lucide-react'
+import { Building2, FileText, AlertTriangle, DollarSign, TrendingUp, Newspaper, CheckCircle, Users, Store, Home, Receipt, Clock } from 'lucide-react'
 import KPICard from '../components/ui/KPICard'
 import BarChart from '../components/charts/BarChart'
 import LineChart from '../components/charts/LineChart'
@@ -75,6 +75,81 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Cadastros e Patrimônio */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <KPICard
+          title="Munícipes"
+          value={(summary?.totalMunicipes || 0).toLocaleString('pt-BR')}
+          subtitle="cidadãos cadastrados"
+          icon={<Users size={20} className="text-indigo-700" />}
+          iconBg="bg-indigo-100"
+          color="text-indigo-700"
+        />
+        <KPICard
+          title="Empresas"
+          value={(summary?.totalEmpresas || 0).toLocaleString('pt-BR')}
+          subtitle="cadastradas no município"
+          icon={<Store size={20} className="text-blue-700" />}
+          iconBg="bg-blue-100"
+          color="text-blue-700"
+        />
+        <KPICard
+          title="Imóveis (IPTU)"
+          value={(summary?.totalImoveis || 0).toLocaleString('pt-BR')}
+          subtitle="imóveis cadastrados"
+          icon={<Home size={20} className="text-teal-700" />}
+          iconBg="bg-teal-100"
+          color="text-teal-700"
+        />
+      </div>
+
+      {/* Impostos de empresas — exercício vigente */}
+      {((summary?.impostosEmpresaPendentes || 0) + (summary?.impostosEmpresaPagos || 0)) > 0 && (
+        <div className="card">
+          <h3 className="text-sm font-semibold text-slate-700 mb-3">
+            Impostos de Empresas — Exercício {new Date().getFullYear()}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="flex items-center gap-3 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+              <div className="w-9 h-9 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Clock size={16} className="text-amber-600" />
+              </div>
+              <div>
+                <p className="text-lg font-extrabold text-amber-800">{summary?.impostosEmpresaPendentes || 0}</p>
+                <p className="text-xs text-amber-600">Pendentes / Vencidos</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
+              <div className="w-9 h-9 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <CheckCircle size={16} className="text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-lg font-extrabold text-emerald-800">{summary?.impostosEmpresaPagos || 0}</p>
+                <p className="text-xs text-emerald-600">Pagos</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+              <div className="w-9 h-9 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Receipt size={16} className="text-red-500" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-red-800">{formatCurrency(summary?.impostosEmpresaSomaPendente || 0)}</p>
+                <p className="text-xs text-red-500">A arrecadar</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
+              <div className="w-9 h-9 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <DollarSign size={16} className="text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-emerald-800">{formatCurrency(summary?.impostosEmpresaSomaPaga || 0)}</p>
+                <p className="text-xs text-emerald-600">Já arrecadado</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">

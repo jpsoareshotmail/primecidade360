@@ -1,0 +1,22 @@
+# Segredos
+.env
+.env.*
+!.env.example
+application-local.yml
+.claude/settings.local.json
+
+# Build e dependencias
+node_modules/
+dist/
+target/
+
+# Execucao
+*.log
+*.pid
+
+# Sistema
+.DS_Store
+
+# Arquivos brutos do IBGE
+database/*.zip
+database/*.csv.gz

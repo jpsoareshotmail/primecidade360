@@ -1,5 +1,5 @@
 // ============================================================
-// Tipos TypeScript - PrimeCidade 360
+// Tipos TypeScript - Cidade360
 // ============================================================
 
 export type Perfil = 'ADMIN' | 'GESTOR' | 'CIDADAO' | 'VEREADOR'
@@ -17,6 +17,9 @@ export interface LoginResponse {
   email: string
   perfil: Perfil
   expiracaoMs: number
+  municipioId?: string
+  municipioNome?: string
+  municipioEstado?: string
 }
 
 export interface AuthUser {
@@ -25,6 +28,9 @@ export interface AuthUser {
   email: string
   perfil: Perfil
   token: string
+  municipioId?: string
+  municipioNome?: string
+  municipioEstado?: string
 }
 
 // Dashboard
@@ -43,6 +49,13 @@ export interface DashboardSummary {
   receitaMes: number
   despesaMes: number
   indicadoresAcimaMetа: number
+  totalMunicipes: number
+  totalEmpresas: number
+  totalImoveis: number
+  impostosEmpresaPendentes: number
+  impostosEmpresaPagos: number
+  impostosEmpresaSomaPendente: number
+  impostosEmpresaSomaPaga: number
   nomeMunicipio: string
   estadoMunicipio: string
 }
@@ -211,4 +224,38 @@ export interface BairroResponse {
   id: string
   nome: string
   populacao: number | null
+}
+
+// ── Módulos Setoriais ─────────────────────────────────────────
+
+export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea'
+
+export interface FieldDef {
+  key: string
+  label: string
+  type: FieldType
+  options?: string[]
+  required?: boolean
+  span?: boolean // full width in the 2-col form grid
+}
+
+export interface RegistroModulo {
+  id: string
+  municipioId: string
+  modulo: string
+  funcionalidade: string
+  titulo: string
+  status: string | null
+  dados: string // JSON string
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface RegistroModuloRequest {
+  municipioId: string
+  modulo: string
+  funcionalidade: string
+  titulo: string
+  status?: string
+  dados: string
 }

@@ -26,6 +26,13 @@ public class DashboardSummaryResponse {
     private BigDecimal receitaMes;
     private BigDecimal despesaMes;
     private Long indicadoresAcimaMetа;
+    private Long totalMunicipes;
+    private Long totalEmpresas;
+    private Long totalImoveis;
+    private Long impostosEmpresaPendentes;
+    private Long impostosEmpresaPagos;
+    private java.math.BigDecimal impostosEmpresaSomaPendente;
+    private java.math.BigDecimal impostosEmpresaSomaPaga;
     private String nomeMunicipio;
     private String estadoMunicipio;
 }

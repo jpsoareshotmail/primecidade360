@@ -40,13 +40,16 @@ public class SecurityConfig {
                 // Auth
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 // Public endpoints
+                .requestMatchers(HttpMethod.POST, "/api/v1/contato").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/denuncias").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/denuncias/{protocolo}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/noticias/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/obras/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/indicadores/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/localidades/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/transparencia/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/notificacoes").permitAll()
                 // Protected
                 .anyRequest().authenticated()
             )

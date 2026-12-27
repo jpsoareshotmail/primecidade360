@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "obras", schema = "cidade360")
+@Table(name = "obras")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -64,7 +64,7 @@ public class Obra {
     private LocalDate dataConclusao;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, columnDefinition = "status_obra")
+    @Column(nullable = false, length = 20)
     @Builder.Default
     private StatusObra status = StatusObra.PLANEJADA;
 

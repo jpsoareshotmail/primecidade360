@@ -1,6 +1,6 @@
 import { Menu, Bell, User } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 interface HeaderProps {
   onMenuToggle: () => void
@@ -9,6 +9,7 @@ interface HeaderProps {
 
 export default function Header({ onMenuToggle, title }: HeaderProps) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
@@ -24,7 +25,11 @@ export default function Header({ onMenuToggle, title }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <button className="relative p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-lg">
+        <button
+          onClick={() => navigate('/app/notificacoes')}
+          className="relative p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-lg transition-colors"
+          title="Notificações"
+        >
           <Bell size={18} />
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
         </button>

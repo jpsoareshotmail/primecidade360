@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "denuncias", schema = "cidade360")
+@Table(name = "denuncias")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -51,12 +51,12 @@ public class Denuncia {
     private String categoria;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, columnDefinition = "status_denuncia")
+    @Column(nullable = false, length = 20)
     @Builder.Default
     private StatusDenuncia status = StatusDenuncia.ABERTA;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, columnDefinition = "prioridade_denuncia")
+    @Column(nullable = false, length = 20)
     @Builder.Default
     private PrioridadeDenuncia prioridade = PrioridadeDenuncia.MEDIA;
 

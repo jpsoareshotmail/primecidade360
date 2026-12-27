@@ -1,21 +1,20 @@
 -- =============================================================
 -- PrimeCidade 360 - Seed Data
 -- =============================================================
-SET search_path TO cidade360, public;
+SET search_path TO public;
 
 -- -------------------------------------------------------------
--- MUNICIPIO: São José do Rio Preto - SP
+-- MUNICIPIO: Primavera do Planalto - SP (município fictício de demonstração)
 -- -------------------------------------------------------------
-INSERT INTO municipios (id, nome, estado, codigo_ibge, populacao, area_km2, latitude, longitude)
+INSERT INTO municipios (id, nome, estado, populacao, area_km2, latitude, longitude)
 VALUES (
     '11111111-0000-0000-0000-000000000001',
-    'São José do Rio Preto',
+    'Primavera do Planalto',
     'SP',
-    '3549805',
-    468933,
-    431.07,
-    -20.8113,
-    -49.3758
+    485000,
+    448.50,
+    -21.1200,
+    -49.9500
 );
 
 -- -------------------------------------------------------------

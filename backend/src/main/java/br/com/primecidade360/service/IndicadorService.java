@@ -28,20 +28,14 @@ public class IndicadorService {
     private final CategoriaIndicadorRepository categoriaIndicadorRepository;
     private final ValorIndicadorRepository valorIndicadorRepository;
 
-    public List<IndicadorResponse> findAll() {
-        return indicadorRepository.findAllWithCategoria().stream()
-                .map(this::toIndicadorResponse)
-                .collect(Collectors.toList());
-    }
-
-    public List<IndicadorCategoriaResponse> findAllGroupedByCategoria() {
+    public List<IndicadorCategoriaResponse> findAllGroupedByCategoria(UUID municipioId) {
         List<CategoriaIndicador> categorias = categoriaIndicadorRepository.findAllByOrderByOrdem();
         List<IndicadorCategoriaResponse> result = new ArrayList<>();
 
         for (CategoriaIndicador categoria : categorias) {
             List<Indicador> indicadores = indicadorRepository.findByCategoriaIdOrderByNome(categoria.getId());
             List<IndicadorResponse> indicadoresResponse = indicadores.stream()
-                    .map(this::toIndicadorResponse)
+                    .map(ind -> toIndicadorResponse(ind, municipioId))
                     .collect(Collectors.toList());
 
             long acimaMeta = indicadoresResponse.stream().filter(IndicadorResponse::isAcimaMetа).count();
@@ -60,9 +54,9 @@ public class IndicadorService {
         return result;
     }
 
-    public List<ValorIndicadorResponse> findHistorico(UUID indicadorId, int meses) {
+    public List<ValorIndicadorResponse> findHistorico(UUID indicadorId, UUID municipioId, int meses) {
         LocalDate dataInicio = LocalDate.now().minusMonths(meses);
-        return valorIndicadorRepository.findHistoricoByIndicador(indicadorId, dataInicio).stream()
+        return valorIndicadorRepository.findHistoricoByIndicadorAndMunicipio(indicadorId, municipioId, dataInicio).stream()
                 .map(v -> ValorIndicadorResponse.builder()
                         .id(v.getId())
                         .valor(v.getValor())
@@ -73,8 +67,9 @@ public class IndicadorService {
                 .collect(Collectors.toList());
     }
 
-    private IndicadorResponse toIndicadorResponse(Indicador ind) {
-        List<ValorIndicador> ultimosDois = valorIndicadorRepository.findDoisUltimosValoresByIndicador(ind.getId());
+    private IndicadorResponse toIndicadorResponse(Indicador ind, UUID municipioId) {
+        List<ValorIndicador> ultimosDois = valorIndicadorRepository
+                .findDoisUltimosValoresByIndicadorAndMunicipio(ind.getId(), municipioId);
 
         BigDecimal ultimoValor = null;
         LocalDate ultimaData = null;

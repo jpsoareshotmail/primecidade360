@@ -15,6 +15,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const TOKEN_KEY = 'primecidade360_token'
 const USER_KEY = 'primecidade360_user'
 
+function decodeMunicipioIdFromToken(token: string): string | undefined {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    return payload.municipioId ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
@@ -23,7 +32,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const stored = localStorage.getItem(USER_KEY)
     if (stored) {
       try {
-        setUser(JSON.parse(stored))
+        const parsedUser: AuthUser = JSON.parse(stored)
+        // Fallback: decode municipioId from JWT if missing from stored session
+        if (!parsedUser.municipioId) {
+          const token = localStorage.getItem(TOKEN_KEY)
+          if (token) {
+            const mid = decodeMunicipioIdFromToken(token)
+            if (mid) parsedUser.municipioId = mid
+          }
+        }
+        setUser(parsedUser)
       } catch {
         localStorage.removeItem(USER_KEY)
         localStorage.removeItem(TOKEN_KEY)
@@ -40,6 +58,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: response.email,
       perfil: response.perfil,
       token: response.token,
+      municipioId: response.municipioId,
+      municipioNome: response.municipioNome,
+      municipioEstado: response.municipioEstado,
     }
     localStorage.setItem(TOKEN_KEY, response.token)
     localStorage.setItem(USER_KEY, JSON.stringify(authUser))

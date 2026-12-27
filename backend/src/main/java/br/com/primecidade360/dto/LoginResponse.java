@@ -20,4 +20,7 @@ public class LoginResponse {
     private String email;
     private Usuario.Perfil perfil;
     private Long expiracaoMs;
+    private UUID municipioId;
+    private String municipioNome;
+    private String municipioEstado;
 }

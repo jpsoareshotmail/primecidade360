@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <defs>
+    <clipPath id="circle-clip-3">
+      <circle cx="40" cy="40" r="40"/>
+    </clipPath>
+    <linearGradient id="bg-grad-3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="40" cy="40" r="40" fill="url(#bg-grad-3)"/>
+
+  <!-- Body / sweater -->
+  <rect x="14" y="60" width="52" height="20" fill="#065f46" clip-path="url(#circle-clip-3)"/>
+  <ellipse cx="40" cy="72" rx="26" ry="18" fill="#047857" clip-path="url(#circle-clip-3)"/>
+  <!-- Collar detail -->
+  <ellipse cx="40" cy="60" rx="9" ry="4" fill="#059669" clip-path="url(#circle-clip-3)"/>
+
+  <!-- Neck -->
+  <rect x="35" y="50" width="10" height="12" rx="4" fill="#c8a882" clip-path="url(#circle-clip-3)"/>
+
+  <!-- Head -->
+  <circle cx="40" cy="34" r="17" fill="#c8a882"/>
+
+  <!-- Hair - short, curly top -->
+  <ellipse cx="40" cy="20" rx="17" ry="11" fill="#1c1917"/>
+  <rect x="23" y="20" width="34" height="7" fill="#1c1917"/>
+  <!-- Curly texture dots -->
+  <circle cx="30" cy="18" r="3" fill="#292524"/>
+  <circle cx="40" cy="17" r="3.5" fill="#292524"/>
+  <circle cx="50" cy="18" r="3" fill="#292524"/>
+  <circle cx="35" cy="19" r="2.5" fill="#1c1917"/>
+  <circle cx="45" cy="19" r="2.5" fill="#1c1917"/>
+
+  <!-- Ear left -->
+  <ellipse cx="23" cy="35" rx="4" ry="5" fill="#c8a882"/>
+  <!-- Ear right -->
+  <ellipse cx="57" cy="35" rx="4" ry="5" fill="#c8a882"/>
+
+  <!-- Eyes -->
+  <ellipse cx="34" cy="33" rx="3" ry="3.5" fill="#1c1917"/>
+  <ellipse cx="46" cy="33" rx="3" ry="3.5" fill="#1c1917"/>
+  <!-- Eye highlight -->
+  <circle cx="35" cy="31.5" r="1" fill="white" opacity="0.8"/>
+  <circle cx="47" cy="31.5" r="1" fill="white" opacity="0.8"/>
+
+  <!-- Eyebrows - thick -->
+  <path d="M31,27 Q34,25 37,27" fill="none" stroke="#1c1917" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M43,27 Q46,25 49,27" fill="none" stroke="#1c1917" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Glasses round -->
+  <circle cx="34" cy="33" r="6" fill="none" stroke="#374151" stroke-width="1.8"/>
+  <circle cx="46" cy="33" r="6" fill="none" stroke="#374151" stroke-width="1.8"/>
+  <line x1="40" y1="33" x2="40" y2="33" stroke="#374151" stroke-width="1.5"/>
+  <!-- Bridge -->
+  <path d="M40,33 Q40,31 40,33" fill="none" stroke="#374151" stroke-width="1.5"/>
+  <line x1="40" y1="31" x2="40" y2="35" stroke="#374151" stroke-width="0.5" opacity="0"/>
+  <rect x="39.5" y="32" width="1" height="2" rx="0.5" fill="#374151"/>
+  <!-- Arms of glasses -->
+  <line x1="28" y1="33" x2="23" y2="33" stroke="#374151" stroke-width="1.5"/>
+  <line x1="52" y1="33" x2="57" y2="33" stroke="#374151" stroke-width="1.5"/>
+
+  <!-- Nose -->
+  <path d="M39,38 Q40,42 41,38" fill="none" stroke="#a07850" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Nostril hints -->
+  <ellipse cx="38" cy="41" rx="1.5" ry="1" fill="#a07850" opacity="0.5"/>
+  <ellipse cx="42" cy="41" rx="1.5" ry="1" fill="#a07850" opacity="0.5"/>
+
+  <!-- Confident smile -->
+  <path d="M34,44 Q40,50 46,44" fill="none" stroke="#8c5e30" stroke-width="2" stroke-linecap="round"/>
+  <!-- Teeth hint -->
+  <path d="M36,44.5 Q40,48 44,44.5" fill="white" opacity="0.6"/>
+
+</svg>

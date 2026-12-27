@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "noticias", schema = "cidade360")
+@Table(name = "noticias")
 @Getter
 @Setter
 @NoArgsConstructor

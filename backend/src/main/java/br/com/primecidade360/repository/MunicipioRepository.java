@@ -11,4 +11,5 @@ import java.util.UUID;
 public interface MunicipioRepository extends JpaRepository<Municipio, UUID> {
     Optional<Municipio> findByCodigoIbge(String codigoIbge);
     Optional<Municipio> findByNomeIgnoreCase(String nome);
+    Optional<Municipio> findByNomeIgnoreCaseAndEstadoIgnoreCase(String nome, String estado);
 }

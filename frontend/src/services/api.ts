@@ -4,7 +4,6 @@ import type {
   LoginResponse,
   DashboardSummary,
   IndicadorCategoriaResponse,
-  IndicadorResponse,
   ValorIndicadorResponse,
   ObraResponse,
   DenunciaRequest,
@@ -14,6 +13,8 @@ import type {
   ReceitaResponse,
   NoticiaResponse,
   StatusObra,
+  RegistroModulo,
+  RegistroModuloRequest,
 } from '../types'
 
 // ============================================================
@@ -24,7 +25,7 @@ const MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 // Axios instance
 const api = axios.create({
   baseURL: '/api/v1',
-  timeout: 10000,
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -66,8 +67,15 @@ const mockDashboard: DashboardSummary = {
   receitaMes: 46850000,
   despesaMes: 14555200,
   indicadoresAcimaMetа: 8,
-  nomeMunicipio: 'São José do Rio Preto',
-  estadoMunicipio: 'SP',
+  totalMunicipes: 0,
+  totalEmpresas: 0,
+  totalImoveis: 0,
+  impostosEmpresaPendentes: 0,
+  impostosEmpresaPagos: 0,
+  impostosEmpresaSomaPendente: 0,
+  impostosEmpresaSomaPaga: 0,
+  nomeMunicipio: 'Porto Estrela',
+  estadoMunicipio: 'MG',
 }
 
 const mockObras: ObraResponse[] = [
@@ -119,12 +127,12 @@ const mockReceitas: ReceitaResponse[] = [
 const mockNoticias: NoticiaResponse[] = [
   { id: '1', titulo: 'Nova UBS do Boa Vista terá 12 consultórios e atendimento 24h', resumo: 'A nova Unidade Básica de Saúde do bairro Boa Vista está com 75% das obras concluídas.', conteudo: 'A construção da nova UBS avança...', imagemUrl: null, publicado: true, dataPublicacao: '2025-04-20T10:00:00', categoria: 'Saúde', criadoEm: '2025-04-20T10:00:00' },
   { id: '2', titulo: 'Prefeitura lança programa de câmeras em 50 bairros até 2025', resumo: 'O programa Olhos da Cidade prevê a instalação de mais de 500 câmeras de segurança.', conteudo: 'O prefeito anunciou...', imagemUrl: null, publicado: true, dataPublicacao: '2025-04-15T09:00:00', categoria: 'Segurança', criadoEm: '2025-04-15T09:00:00' },
-  { id: '3', titulo: 'IDEB municipal sobe para 6,4 e supera média estadual', resumo: 'São José do Rio Preto atingiu nota 6,4 no IDEB 2024, acima da média estadual.', conteudo: 'Os resultados do IDEB...', imagemUrl: null, publicado: true, dataPublicacao: '2025-04-10T14:00:00', categoria: 'Educação', criadoEm: '2025-04-10T14:00:00' },
+  { id: '3', titulo: 'IDEB municipal sobe para 6,4 e supera média estadual', resumo: 'Porto Estrela atingiu nota 6,4 no IDEB 2024, acima da média estadual.', conteudo: 'Os resultados do IDEB...', imagemUrl: null, publicado: true, dataPublicacao: '2025-04-10T14:00:00', categoria: 'Educação', criadoEm: '2025-04-10T14:00:00' },
   { id: '4', titulo: 'Coleta seletiva chega a 90% dos bairros da cidade', resumo: 'O programa de coleta seletiva expandiu para novos bairros e agora atende 90% da população.', conteudo: 'O programa de coleta seletiva...', imagemUrl: null, publicado: true, dataPublicacao: '2025-04-05T11:00:00', categoria: 'Meio Ambiente', criadoEm: '2025-04-05T11:00:00' },
   { id: '5', titulo: 'Prefeitura abre licitação para novo Parque Linear no Ribeirão', resumo: 'O projeto do Parque Linear irá revitalizar 4,5 km de margem do córrego.', conteudo: 'A Prefeitura abriu processo licitatório...', imagemUrl: null, publicado: true, dataPublicacao: '2025-03-28T16:00:00', categoria: 'Meio Ambiente', criadoEm: '2025-03-28T16:00:00' },
 ]
 
-const mockIndicadores: IndicadorCategoriaResponse[] = [
+export const mockIndicadores: IndicadorCategoriaResponse[] = [
   {
     categoriaId: '1', categoriaNome: 'SAUDE', categoriaIcone: 'Heart', categoriaCor: '#ef4444',
     totalIndicadores: 4, indicadoresAcimaMetа: 2,
@@ -210,6 +218,7 @@ export const authApi = {
         email: data.email,
         perfil: 'ADMIN',
         expiracaoMs: 86400000,
+        municipioId: MUNICIPIO_ID,
       }
     }
     const response = await api.post<LoginResponse>('/auth/login', data)
@@ -231,24 +240,19 @@ export const dashboardApi = {
 }
 
 export const indicadorApi = {
-  getAll: () =>
+  getPorCategoria: (municipioId: string) =>
     fetchWithFallback(
-      async () => (await api.get<IndicadorResponse[]>('/indicadores')).data,
-      mockIndicadores.flatMap(c => c.indicadores)
+      async () => (await api.get<IndicadorCategoriaResponse[]>(`/indicadores/categorias?municipioId=${municipioId}`)).data,
+      [] as IndicadorCategoriaResponse[]
     ),
-  getPorCategoria: () =>
+  getHistorico: (id: string, municipioId: string, meses = 12) =>
     fetchWithFallback(
-      async () => (await api.get<IndicadorCategoriaResponse[]>('/indicadores/categorias')).data,
-      mockIndicadores
-    ),
-  getHistorico: (id: string, meses = 12) =>
-    fetchWithFallback(
-      async () => (await api.get<ValorIndicadorResponse[]>(`/indicadores/${id}/valores?meses=${meses}`)).data,
-      generateMockHistorico(id)
+      async () => (await api.get<ValorIndicadorResponse[]>(`/indicadores/${id}/valores?municipioId=${municipioId}&meses=${meses}`)).data,
+      [] as ValorIndicadorResponse[]
     ),
 }
 
-function generateMockHistorico(indicadorId: string): ValorIndicadorResponse[] {
+export function generateMockHistorico(indicadorId: string): ValorIndicadorResponse[] {
   const meses = ['2024-05-01', '2024-06-01', '2024-07-01', '2024-08-01', '2024-09-01', '2024-10-01', '2024-11-01', '2024-12-01', '2025-01-01', '2025-02-01', '2025-03-01', '2025-04-01']
   const baseVal = (parseInt(indicadorId) * 7 % 50) + 50
   return meses.map((data, i) => ({
@@ -348,6 +352,27 @@ export const noticiaApi = {
       async () => (await api.get<NoticiaResponse[]>(`/noticias?municipioId=${municipioId}`)).data,
       mockNoticias
     ),
+}
+
+export const moduloApi = {
+  listar: (municipioId: string, modulo: string, funcionalidade: string) =>
+    api.get<RegistroModulo[]>(
+      `/modulos?municipioId=${municipioId}&modulo=${modulo}&funcionalidade=${funcionalidade}`
+    ).then(r => r.data),
+
+  stats: (municipioId: string, modulo: string): Promise<Record<string, number>> =>
+    api.get<Record<string, number>>(
+      `/modulos/stats?municipioId=${municipioId}&modulo=${modulo}`
+    ).then(r => r.data).catch(() => ({})),
+
+  criar: (data: RegistroModuloRequest) =>
+    api.post<RegistroModulo>('/modulos', data).then(r => r.data),
+
+  atualizar: (id: string, data: RegistroModuloRequest) =>
+    api.put<RegistroModulo>(`/modulos/${id}`, data).then(r => r.data),
+
+  remover: (id: string) =>
+    api.delete(`/modulos/${id}`),
 }
 
 export default api

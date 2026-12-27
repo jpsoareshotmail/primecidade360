@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "municipios", schema = "cidade360")
+@Table(name = "municipios")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,6 +27,9 @@ public class Municipio {
 
     @Column(nullable = false, length = 2)
     private String estado;
+
+    @Column(length = 18)
+    private String cnpj;
 
     @Column(name = "codigo_ibge", length = 10, unique = true)
     private String codigoIbge;

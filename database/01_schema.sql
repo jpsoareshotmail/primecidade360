@@ -14,6 +14,4 @@ EXCEPTION
 END;
 $$;
 
--- Schema principal
-CREATE SCHEMA IF NOT EXISTS cidade360;
-SET search_path TO cidade360, public;
+SET search_path TO public;

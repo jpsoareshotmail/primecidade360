@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -25,11 +26,20 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public LoginResponse login(LoginRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+
+        // Check for inactive account before Spring Security auth to give a specific error
+        usuarioRepository.findByEmail(email).ifPresent(u -> {
+            if (!u.getAtivo()) {
+                throw new ContaInativaException(email);
+            }
+        });
+
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getSenha())
+                new UsernamePasswordAuthenticationToken(email, request.getSenha())
         );
 
-        Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(request.getEmail())
+        Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(email)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         UserDetails userDetails = new User(
@@ -38,12 +48,18 @@ public class AuthService {
                 List.of()
         );
 
+        UUID municipioId = usuario.getMunicipio() != null ? usuario.getMunicipio().getId() : null;
+
         Map<String, Object> claims = new HashMap<>();
         claims.put("perfil", usuario.getPerfil().name());
         claims.put("nome", usuario.getNome());
         claims.put("usuarioId", usuario.getId().toString());
+        if (municipioId != null) claims.put("municipioId", municipioId.toString());
 
         String token = jwtService.generateToken(claims, userDetails);
+
+        String municipioNome   = usuario.getMunicipio() != null ? usuario.getMunicipio().getNome()   : null;
+        String municipioEstado = usuario.getMunicipio() != null ? usuario.getMunicipio().getEstado() : null;
 
         return LoginResponse.builder()
                 .token(token)
@@ -53,6 +69,9 @@ public class AuthService {
                 .email(usuario.getEmail())
                 .perfil(usuario.getPerfil())
                 .expiracaoMs(jwtService.getExpiration())
+                .municipioId(municipioId)
+                .municipioNome(municipioNome)
+                .municipioEstado(municipioEstado)
                 .build();
     }
 }

@@ -1,7 +1,7 @@
 -- =============================================================
 -- PrimeCidade 360 - Indexes
 -- =============================================================
-SET search_path TO cidade360, public;
+SET search_path TO public;
 
 -- USUARIOS
 CREATE INDEX IF NOT EXISTS idx_usuarios_email        ON usuarios(email);
@@ -19,9 +19,11 @@ CREATE INDEX IF NOT EXISTS idx_indicadores_nome      ON indicadores(nome);
 
 -- VALORES_INDICADOR
 CREATE INDEX IF NOT EXISTS idx_valores_indicador     ON valores_indicador(indicador_id);
+CREATE INDEX IF NOT EXISTS idx_valores_municipio     ON valores_indicador(municipio_id);
 CREATE INDEX IF NOT EXISTS idx_valores_bairro        ON valores_indicador(bairro_id);
 CREATE INDEX IF NOT EXISTS idx_valores_data          ON valores_indicador(data_referencia DESC);
 CREATE INDEX IF NOT EXISTS idx_valores_ind_data      ON valores_indicador(indicador_id, data_referencia DESC);
+CREATE INDEX IF NOT EXISTS idx_valores_mun_ind_data  ON valores_indicador(municipio_id, indicador_id, data_referencia DESC);
 
 -- OBRAS
 CREATE INDEX IF NOT EXISTS idx_obras_municipio       ON obras(municipio_id);
@@ -66,3 +68,6 @@ CREATE INDEX IF NOT EXISTS idx_noticias_municipio    ON noticias(municipio_id);
 CREATE INDEX IF NOT EXISTS idx_noticias_publicado    ON noticias(publicado);
 CREATE INDEX IF NOT EXISTS idx_noticias_data_pub     ON noticias(data_publicacao DESC);
 CREATE INDEX IF NOT EXISTS idx_noticias_categoria    ON noticias(categoria);
+
+-- ACEITE TERMOS
+CREATE INDEX IF NOT EXISTS idx_aceite_termos_usuario ON aceite_termos(usuario_id);
