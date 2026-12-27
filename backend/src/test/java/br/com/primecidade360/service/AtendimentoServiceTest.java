@@ -38,9 +38,10 @@ class AtendimentoServiceTest {
     private final MunicipioRepository municipios = mock(MunicipioRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final SetorRepository setores = mock(SetorRepository.class);
+    private final AvisoCidadaoService avisos = mock(AvisoCidadaoService.class);
     private final AcessoMunicipio acesso = new AcessoMunicipio();
     private final AtendimentoService service = new AtendimentoService(atendimentos, andamentos, anexos, municipios, usuarios,
-            new SetorService(setores, acesso), new AnexoService(anexos), acesso, codificador);
+            new SetorService(setores, acesso), new AnexoService(anexos), avisos, acesso, codificador);
 
     @BeforeEach
     void preparar() {

@@ -45,6 +45,7 @@ public class AtendimentoService {
     private final UsuarioRepository usuarios;
     private final SetorService setorService;
     private final AnexoService anexoService;
+    private final AvisoCidadaoService avisoService;
     private final AcessoMunicipio acesso;
     private final PasswordEncoder codificador;
 
@@ -270,6 +271,7 @@ public class AtendimentoService {
                 .atendimento(a).acao(acao).status(a.getStatus()).comentario(comentario).publico(publico)
                 .setorNome(setorNome).usuario(autor).build());
         anexoService.guardar(a, andamento, arquivos);
+        avisoService.avisar(a, acao);
         atendimentos.flush();
     }
 

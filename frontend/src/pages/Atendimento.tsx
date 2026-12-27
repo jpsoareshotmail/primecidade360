@@ -150,12 +150,13 @@ function NovoPedido({ tipoInicial }: { tipoInicial: TipoAtendimento }) {
           <div>
             <label className="label" htmlFor="email">E-mail {exigeNome ? '' : '(opcional)'}</label>
             <input type="email" maxLength={200} className="input" {...campo('email')} />
+            <p className="text-xs text-slate-500 mt-1">Avisaremos por e-mail quando houver novidades no pedido.</p>
           </div>
           <div>
             <label className="label" htmlFor="telefone">Telefone {exigeNome ? '' : '(opcional)'}</label>
             <input type="tel" maxLength={30} className="input" {...campo('telefone')} />
           </div>
-          {exigeNome && <p className="text-xs text-slate-500 sm:col-span-2 -mt-2">Informe pelo menos um contato: e-mail ou telefone.</p>}
+          {exigeNome && <p className="text-xs text-slate-500 sm:col-span-2">Informe pelo menos um contato: e-mail ou telefone.</p>}
         </div>
       )}
 

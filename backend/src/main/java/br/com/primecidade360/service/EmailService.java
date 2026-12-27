@@ -1,6 +1,8 @@
 package br.com.primecidade360.service;
 
 import br.com.primecidade360.dto.ContatoRequest;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +11,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
+
+import java.io.UnsupportedEncodingException;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +24,9 @@ public class EmailService {
 
     @Value("${spring.mail.username}")
     private String remetente;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
 
     private static final String DESTINATARIO = "contato@primety.com.br";
 
@@ -90,6 +98,17 @@ public class EmailService {
             log.error("Erro ao enviar convite para {}: {}", email, e.getMessage(), e);
             log.info(">>> LINK DE ATIVAÇÃO DE MEMBRO (dev — email falhou): {}", linkAtivacao);
         }
+    }
+
+    /** Envio direto, usado pela fila: a falha chega a quem chamou, que decide se tenta de novo. */
+    void enviarHtml(String destinatario, String assunto, String html) throws MessagingException, UnsupportedEncodingException {
+        MimeMessage msg = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(msg, false, "UTF-8");
+        helper.setFrom(remetente, "Cidade360");
+        helper.setTo(new InternetAddress(destinatario, true));
+        helper.setSubject(assunto);
+        helper.setText(html, true);
+        mailSender.send(msg);
     }
 
     // ── Templates HTML ─────────────────────────────────────────
@@ -166,8 +185,7 @@ public class EmailService {
             """.formatted(nome, municipio, estado),
             "Ativar minha conta",
             linkAtivacao,
-            "24 horas",
-            "Se não foi você quem fez este cadastro, ignore este e-mail."
+            "Este link expira em <strong>24 horas</strong>. Se não foi você quem fez este cadastro, ignore este e-mail."
         );
     }
 
@@ -186,8 +204,27 @@ public class EmailService {
             """.formatted(nome, municipio, estado),
             "Criar minha senha",
             linkAtivacao,
-            "72 horas",
-            "Se você não esperava este convite, ignore este e-mail."
+            "Este link expira em <strong>72 horas</strong>. Se você não esperava este convite, ignore este e-mail."
+        );
+    }
+
+    String corpoAvisoAtendimento(String titulo, String municipio, String protocolo, String mensagem) {
+        return emailHtml(
+            HtmlUtils.htmlEscape(titulo, "UTF-8"),
+            "Prefeitura de " + HtmlUtils.htmlEscape(municipio, "UTF-8"),
+            """
+            <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 6px;font-family:Arial,sans-serif">
+              Protocolo <strong>%s</strong>
+            </p>
+            <p style="color:#4b5563;font-size:14px;line-height:1.7;margin:0 0 28px;font-family:Arial,sans-serif">
+              %s Para ver os detalhes, abra "Acompanhar" e informe o protocolo e o código de acesso
+              mostrado quando o pedido foi feito.
+            </p>
+            """.formatted(HtmlUtils.htmlEscape(protocolo, "UTF-8"), HtmlUtils.htmlEscape(mensagem, "UTF-8")),
+            "Acompanhar pedido",
+            baseUrl + "/app/atendimento",
+            "Mensagem automática, não responda. Nunca pedimos o código de acesso por e-mail ou telefone. "
+                + "Se você não fez este pedido, ignore este e-mail."
         );
     }
 
@@ -196,8 +233,7 @@ public class EmailService {
      * Uses no flexbox, no box-shadow, no CSS gradients on interactive elements.
      */
     private String emailHtml(String titulo, String subtitulo, String corpo,
-                             String btnLabel, String btnHref,
-                             String expiracao, String aviso) {
+                             String btnLabel, String btnHref, String rodape) {
         return """
             <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
               "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -265,7 +301,7 @@ public class EmailService {
                         </table>
 
                         <p style="color:#94a3b8;font-size:12px;margin:20px 0 0;font-family:Arial,sans-serif;">
-                          Este link expira em <strong>%s</strong>. %s
+                          %s
                         </p>
                       </td>
                     </tr>
@@ -288,6 +324,6 @@ public class EmailService {
             </table>
             </body>
             </html>
-            """.formatted(titulo, subtitulo, corpo, btnHref, btnLabel, btnHref, btnHref, expiracao, aviso);
+            """.formatted(titulo, subtitulo, corpo, btnHref, btnLabel, btnHref, btnHref, rodape);
     }
 }
