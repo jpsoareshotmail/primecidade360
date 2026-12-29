@@ -10,6 +10,7 @@ Cada prefeitura tem o seu próprio ambiente (servidor, banco, endereço e senhas
 primecidade360/
 ├── database/          # Docker Compose e dados de demonstração
 ├── backend/           # API REST em Spring Boot 3.2 + Java 21
+├── deploy/            # Pacote e instalador para o servidor
 └── frontend/          # SPA React + Vite + TypeScript + Tailwind CSS
 ```
 
@@ -162,6 +163,21 @@ O IA Cidadão aceita 30 perguntas a cada 10 minutos por endereço, e todos os vi
 endereço do servidor dela: aumente esse limite lá antes de publicar.
 
 ---
+
+## Publicar a demonstração em um servidor
+
+Para Ubuntu ou Debian com Apache. Leva o sistema e uma cópia do banco deste computador:
+
+```bash
+deploy/empacotar.sh                                  # neste computador; mostra o arquivo gerado
+scp ARQUIVO.tar.gz usuario@SERVIDOR:                 # envia
+# no servidor, como root, com o DNS já apontado:
+tar xzf ARQUIVO.tar.gz && cd cidade360_* && ./instalar.sh endereco.do.site
+```
+
+O instalador pede a senha do e-mail, cria banco, serviço, site e certificado, e troca a senha das contas que usavam
+`admin@123`. Para atualizar, repita com um pacote novo: os dados do servidor são mantidos. O pacote contém dados do
+banco: não o coloque no git.
 
 ## Ambiente de uma nova prefeitura
 

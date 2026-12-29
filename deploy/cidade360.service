@@ -1,0 +1,20 @@
+[Unit]
+Description=Cidade360
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=cidade360
+WorkingDirectory=/opt/cidade360
+EnvironmentFile=/etc/cidade360.env
+ExecStart=@JAVA@ -Xmx768m -Duser.timezone=America/Sao_Paulo -jar /opt/cidade360/cidade360.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
