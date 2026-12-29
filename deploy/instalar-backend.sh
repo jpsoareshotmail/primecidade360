@@ -88,19 +88,34 @@ banco() { psql -h "$DB_HOST" -U "$APP" -d "$APP" -v ON_ERROR_STOP=1 -qAt "$@"; }
 ok "Configuração em $ENVF"
 
 TABELAS="$(banco -c "select count(*) from pg_tables where schemaname = 'public'")"
+# Tabelas sem nenhum usuário nem pedido: o sistema subiu antes dos dados. Nada se perde ao recomeçar
+LIMPAR=""
+if [ "$TABELAS" != 0 ]; then
+  [ -n "$(banco -c "select to_regclass('public.flyway_schema_history')")" ] \
+    || erro "O banco $APP em $DB_HOST tem tabelas de outro sistema. Nada foi alterado"
+  USADO=0
+  for t in usuarios atendimentos; do
+    if [ -n "$(banco -c "select to_regclass('public.$t')")" ]; then USADO=$((USADO + $(banco -c "select count(*) from $t"))); fi
+  done
+  if [ "$USADO" = 0 ]; then
+    TABELAS=0; LIMPAR="drop owned by $APP cascade;"
+    aviso "O banco só tinha tabelas vazias: elas serão refeitas com os dados do pacote"
+  fi
+fi
 if [ "$TABELAS" = 0 ]; then
   info "Levando os dados do pacote para o banco"
   # A senha de demonstração está no código publicado: não pode valer em um endereço aberto na internet
   SENHA_TESTE="$(openssl rand -hex 6)@Aa7"
   echo "$SENHA_TESTE" > "$SENHA_ARQ"
-  # Tudo em uma transação: se algo falhar, o banco continua vazio e dá para rodar de novo
+  # Tudo em uma transação: se algo falhar, o banco fica como estava e dá para rodar de novo
   {
+    echo "$LIMPAR"
     gunzip -c "$AQUI/banco.sql.gz"
     echo "create extension pgcrypto schema public;
       update public.usuarios set senha_hash = public.crypt('$SENHA_TESTE', public.gen_salt('bf', 10))
        where senha_hash is not null and senha_hash = public.crypt('admin@123', senha_hash);
       drop extension pgcrypto;"
-  } | banco --single-transaction >/dev/null || erro "Os dados não foram gravados. O banco continua vazio"
+  } | banco --single-transaction >/dev/null || erro "Os dados não foram gravados. O banco ficou como estava"
   ok "Dados gravados"
 else
   ok "O banco já tem dados: mantidos"
