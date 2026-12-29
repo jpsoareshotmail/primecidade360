@@ -48,7 +48,7 @@ export default function Layout() {
           <Outlet key={location.key} />
         </main>
         <footer className="px-6 py-2.5 border-t border-slate-200 bg-white text-center text-xs text-slate-400">
-          © 2026 Primety Inovações Tecnológicas. Todos os direitos reservados.
+          © 2026 <a href="https://www.primety.com.br" target="_blank" rel="noopener" className="underline hover:text-primary-800">Primety Inovações Tecnológicas</a>. Todos os direitos reservados.
         </footer>
       </div>
       </div>

@@ -37,7 +37,7 @@ export default function SiteRodape() {
         )}
       </div>
       <p className="border-t border-primary-800 pt-4 pb-20 sm:pb-4 px-4 text-center text-xs text-primary-200">
-        Sistema Cidade360 - ©{new Date().getFullYear()} Primety Inovações Tecnológicas Ltda. Todos os direitos reservados.
+        Sistema Cidade360 - ©{new Date().getFullYear()} <a href="https://www.primety.com.br" target="_blank" rel="noopener" className="underline hover:text-white">Primety Inovações Tecnológicas Ltda</a>. Todos os direitos reservados.
         <Link to="/privacidade" className="block mt-1 underline">Aviso de privacidade</Link>
       </p>
     </footer>
