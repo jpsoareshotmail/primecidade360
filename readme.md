@@ -186,8 +186,13 @@ scp ARQUIVO.tar.gz usuario@BACKEND:
 tar xzf ARQUIVO.tar.gz && cd cidade360-backend_* && ./instalar-backend.sh endereco.do.site
 ```
 
-O instalador grava os dados no banco vazio e troca a senha das contas que usavam `admin@123`. Para atualizar, repita
-com um pacote novo: os dados do servidor são mantidos. O pacote contém dados do banco: não o coloque no git.
+O instalador grava os dados no banco vazio e troca a senha das contas que usavam `admin@123`. O pacote contém dados do banco: não o coloque no git.
+
+Depois da primeira vez não precisa mais de pacote. Para atualizar, com o projeto clonado na máquina do backend:
+
+```bash
+git pull && backend/start.sh   # compila, coloca no ar e volta para a versão anterior se a nova não iniciar
+```
 
 **3. Site**, na máquina do Apache, com Node 20, o projeto clonado e o DNS já apontado:
 
