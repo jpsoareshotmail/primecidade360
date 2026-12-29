@@ -87,6 +87,9 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+  health:
+    mail:
+      enabled: false # senao cada consulta de saude faz um login no servidor de e-mail
 
 springdoc:
   api-docs:

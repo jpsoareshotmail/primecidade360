@@ -164,20 +164,39 @@ endereço do servidor dela: aumente esse limite lá antes de publicar.
 
 ---
 
-## Publicar a demonstração em um servidor
+## Publicar a demonstração
 
-Para Ubuntu ou Debian com Apache. Leva o sistema e uma cópia do banco deste computador:
+Ubuntu ou Debian, sempre como root. Banco, backend e site podem ficar em máquinas diferentes ou na mesma.
+
+**1. Banco** (PostgreSQL 13 ou mais novo, com `postgresql-contrib`):
 
 ```bash
-deploy/empacotar.sh                                  # neste computador; mostra o arquivo gerado
-scp ARQUIVO.tar.gz usuario@SERVIDOR:                 # envia
-# no servidor, como root, com o DNS já apontado:
-tar xzf ARQUIVO.tar.gz && cd cidade360_* && ./instalar.sh endereco.do.site
+sudo -u postgres createuser -P cidade360     # pede para criar a senha
+sudo -u postgres createdb -O cidade360 -T template0 -E UTF8 cidade360
 ```
 
-O instalador pede a senha do e-mail, cria banco, serviço, site e certificado, e troca a senha das contas que usavam
-`admin@123`. Para atualizar, repita com um pacote novo: os dados do servidor são mantidos. O pacote contém dados do
-banco: não o coloque no git.
+Se o backend ficar em outra máquina, libere o IP dela no `pg_hba.conf`.
+
+**2. Backend.** Leva o sistema e uma cópia do banco deste computador:
+
+```bash
+deploy/empacotar.sh                       # neste computador; mostra o arquivo gerado
+scp ARQUIVO.tar.gz usuario@BACKEND:
+# na máquina do backend:
+tar xzf ARQUIVO.tar.gz && cd cidade360-backend_* && ./instalar-backend.sh endereco.do.site
+```
+
+O instalador grava os dados no banco vazio e troca a senha das contas que usavam `admin@123`. Para atualizar, repita
+com um pacote novo: os dados do servidor são mantidos. O pacote contém dados do banco: não o coloque no git.
+
+**3. Site**, na máquina do Apache, com Node 20, o projeto clonado e o DNS já apontado:
+
+```bash
+deploy/atualizar-frontend.sh endereco.do.site IP_DO_BACKEND:8095   # primeira vez
+deploy/atualizar-frontend.sh                                       # atualizar
+```
+
+Ele compila, publica e chama o `deploy/configurar-apache.sh`, que cuida do Apache e do certificado HTTPS.
 
 ## Ambiente de uma nova prefeitura
 
