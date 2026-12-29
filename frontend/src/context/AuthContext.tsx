@@ -3,10 +3,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { AuthUser, LoginRequest } from '../types'
 import { authApi } from '../services/api'
 
+/** O mesmo e-mail pode ter as duas contas: a porta por onde a pessoa entra diz qual usar. */
+type Area = 'cidadao' | 'administracao'
+
 interface AuthContextType {
   user: AuthUser | null
   loading: boolean
-  login: (data: LoginRequest) => Promise<void>
+  login: (data: LoginRequest, area: Area) => Promise<void>
   logout: () => void
   isAuthenticated: boolean
 }
@@ -50,9 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(false)
   }, [])
 
-  const login = async (data: LoginRequest) => {
-    const response = await authApi.login(data)
-    queryClient.clear() // não reaproveita dados da conta anterior
+  // A cidade fica: é a mesma para qualquer conta
+  const esquecerDados = () => queryClient.removeQueries({ predicate: q => q.queryKey[0] !== 'portal' })
+
+  const login = async (data: LoginRequest, area: Area) => {
+    const response = await authApi.login({ ...data, cidadao: area === 'cidadao' })
+    esquecerDados() // não reaproveita dados da conta anterior
     const authUser: AuthUser = {
       usuarioId: response.usuarioId,
       nome: response.nome,
@@ -71,13 +77,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
-    queryClient.clear()
+    esquecerDados()
     setUser(null)
   }
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout, isAuthenticated: !!user }}>
-      {/* Espera ler a sessão: sem isso, as telas buscariam dados do município de demonstração */}
+      {/* Espera ler a sessão: sem isso, as telas abririam como visitante */}
       {loading ? null : children}
     </AuthContext.Provider>
   )

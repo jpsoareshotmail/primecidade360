@@ -1,3 +1,4 @@
+import { useCidade } from '../../context/CidadeContext'
 import { useState, useEffect, useCallback } from 'react'
 import {
   X, Plus, Pencil, Trash2, Loader2, AlertTriangle,
@@ -5,7 +6,6 @@ import {
 } from 'lucide-react'
 import type { FieldDef, RegistroModulo, RegistroModuloRequest } from '../../types'
 import { moduloApi } from '../../services/api'
-import { useAuth } from '../../context/AuthContext'
 
 interface Props {
   modulo: string
@@ -40,8 +40,7 @@ function fmtDate(iso: string) {
 const COLS_SHOWN = 3 // how many field cols to display in the table
 
 export default function ModuloCrud({ modulo, funcionalidade, titulo, accentColor, accentBg, fields, icon: Icon, onClose }: Props) {
-  const { user } = useAuth()
-  const municipioId = user?.municipioId ?? '11111111-0000-0000-0000-000000000001'
+  const municipioId = useCidade().municipioId
 
   const [records, setRecords] = useState<RegistroModulo[]>([])
   const [loading, setLoading] = useState(true)

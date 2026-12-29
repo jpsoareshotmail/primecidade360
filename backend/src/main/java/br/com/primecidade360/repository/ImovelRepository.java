@@ -35,6 +35,8 @@ public interface ImovelRepository extends JpaRepository<Imovel, UUID> {
     @Query("SELECT i FROM Imovel i LEFT JOIN FETCH i.municipe LEFT JOIN FETCH i.empresa WHERE i.municipio.id = :municipioId ORDER BY i.inscricao ASC")
     List<Imovel> findAllByMunicipioId(@Param("municipioId") UUID municipioId);
 
+    List<Imovel> findByMunicipeIdOrderByInscricaoAsc(UUID municipeId);
+
     Optional<Imovel> findByInscricao(String inscricao);
 
     long countByMunicipioId(UUID municipioId);

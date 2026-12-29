@@ -13,11 +13,16 @@ import java.util.UUID;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
-    Optional<Usuario> findByEmail(String email);
-    Optional<Usuario> findByEmailAndAtivoTrue(String email);
+    /** O mesmo e-mail pode ter uma conta de cidadão e outra de servidor: quem chama diz qual. */
+    default Optional<Usuario> conta(String email, boolean cidadao) {
+        return cidadao ? findByEmailAndPerfil(email, Usuario.Perfil.CIDADAO) : findByEmailAndPerfilNot(email, Usuario.Perfil.CIDADAO);
+    }
+
+    Optional<Usuario> findByEmailAndPerfil(String email, Usuario.Perfil perfil);
+    Optional<Usuario> findByEmailAndPerfilNot(String email, Usuario.Perfil perfil);
     Optional<Usuario> findByTokenAtivacao(String tokenAtivacao);
-    boolean existsByEmail(String email);
-    boolean existsByEmailAndIdNot(String email, UUID id);
+    boolean existsByEmailAndPerfilNot(String email, Usuario.Perfil perfil);
+    boolean existsByEmailAndPerfilNotAndIdNot(String email, Usuario.Perfil perfil, UUID id);
     List<Usuario> findByMunicipioIdOrderByNomeAsc(UUID municipioId);
     long countByMunicipioIdAndPerfil(UUID municipioId, Usuario.Perfil perfil);
     long countByMunicipioIdAndPerfilIn(UUID municipioId, Collection<Usuario.Perfil> perfis);

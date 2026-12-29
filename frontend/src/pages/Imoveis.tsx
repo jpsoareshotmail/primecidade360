@@ -1,3 +1,4 @@
+import { useCidade } from '../context/CidadeContext'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Home, Plus, Search, Pencil, Trash2, X, Loader2, AlertTriangle,
@@ -5,7 +6,6 @@ import {
   MapPin, DollarSign, User, Building2, Filter, Store,
 } from 'lucide-react'
 import api, { baixarCsv } from '../services/api'
-import { useAuth } from '../context/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────
 interface Imovel {
@@ -148,8 +148,7 @@ function Typeahead({ label, query, onQueryChange, suggestions, loading, selected
 
 // ── Main ──────────────────────────────────────────────────────
 export default function Imoveis() {
-  const { user } = useAuth()
-  const municipioId = user?.municipioId ?? '11111111-0000-0000-0000-000000000001'
+  const municipioId = useCidade().municipioId
 
   const [data, setData]               = useState<PageResult | null>(null)
   const [loading, setLoading]         = useState(true)
@@ -346,7 +345,7 @@ export default function Imoveis() {
                 <s.icon size={16} />
               </div>
               <div className="min-w-0">
-                <p className={`font-extrabold text-slate-800 leading-none ${'small' in s && s.small ? 'text-sm' : 'text-xl'}`}>{s.value}</p>
+                <p className={`font-bold text-slate-800 leading-none ${'small' in s && s.small ? 'text-sm' : 'text-xl'}`}>{s.value}</p>
                 <p className="text-xs text-slate-500 mt-0.5 leading-tight">{s.label}</p>
               </div>
             </div>
@@ -581,7 +580,7 @@ export default function Imoveis() {
                   <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 sm:col-span-2 flex items-center justify-between">
                     <div>
                       <p className="text-xs text-amber-600 font-semibold">IPTU Anual calculado</p>
-                      <p className="text-xl font-extrabold text-amber-800 mt-0.5">{fmtCurrency(form.iptuAnual)}</p>
+                      <p className="text-xl font-bold text-amber-800 mt-0.5">{fmtCurrency(form.iptuAnual)}</p>
                     </div>
                     <DollarSign size={24} className="text-amber-400" />
                   </div>

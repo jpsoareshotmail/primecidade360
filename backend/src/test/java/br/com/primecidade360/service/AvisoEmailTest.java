@@ -63,7 +63,7 @@ class AvisoEmailTest {
         assertEquals("ana@x.br", e.getDestinatario());
         assertEquals("Pedido registrado — PRO-2026-000001", e.getAssunto());
         assertTrue(e.getCorpo().contains("09/03/2026"));
-        assertTrue(e.getCorpo().contains("https://site.br/app/atendimento"));
+        assertTrue(e.getCorpo().contains("https://site.br/atendimento"));
         assertTrue(e.getCorpo().contains("Lagoa &lt;b&gt;"));
         assertFalse(e.getCorpo().contains("sigiloso"));
         assertFalse(e.getCorpo().contains("hash"));

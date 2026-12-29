@@ -1,5 +1,6 @@
 package br.com.primecidade360.service;
 
+import br.com.primecidade360.config.CidadeInstalada;
 import br.com.primecidade360.dto.AndamentoRequest;
 import br.com.primecidade360.dto.AtendimentoRequest;
 import br.com.primecidade360.dto.AtendimentoResponse;
@@ -39,12 +40,14 @@ class AtendimentoServiceTest {
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final SetorRepository setores = mock(SetorRepository.class);
     private final AvisoCidadaoService avisos = mock(AvisoCidadaoService.class);
-    private final AcessoMunicipio acesso = new AcessoMunicipio();
+    private final CidadeInstalada cidade = mock(CidadeInstalada.class);
+    private final AcessoMunicipio acesso = new AcessoMunicipio(cidade);
     private final AtendimentoService service = new AtendimentoService(atendimentos, andamentos, anexos, municipios, usuarios,
             new SetorService(setores, acesso), new AnexoService(anexos), avisos, acesso, codificador);
 
     @BeforeEach
     void preparar() {
+        when(cidade.eh(a.getId())).thenReturn(true);
         when(municipios.findById(a.getId())).thenReturn(Optional.of(a));
         when(municipios.findById(b.getId())).thenReturn(Optional.of(b));
         when(andamentos.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -95,6 +98,13 @@ class AtendimentoServiceTest {
         Atendimento deA = existente(a, Tipo.PROTOCOLO);
         assertThrows(AccessDeniedException.class, () -> service.movimentar(deA.getId(),
                 new AndamentoRequest(Acao.ENCAMINHAR, null, setorB.getId(), null, null), null));
+    }
+
+    @Test
+    void visitanteSoUsaACidadeDesteAmbiente() {
+        assertThrows(AccessDeniedException.class, () -> service.abrir(pedido(b, Tipo.OUVIDORIA, true, null, null, null), null));
+        String protocolo = existente(b, Tipo.PROTOCOLO).getProtocolo();
+        assertThrows(NaoEncontradoException.class, () -> service.consultar(protocolo, "ABCD2345"));
     }
 
     @Test

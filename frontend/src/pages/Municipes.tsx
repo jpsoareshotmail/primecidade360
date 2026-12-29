@@ -1,3 +1,4 @@
+import { useCidade } from '../context/CidadeContext'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Users, UserPlus, Search, Pencil, Trash2, X, Loader2,
@@ -6,7 +7,6 @@ import {
   Heart, Eye, EyeOff, RefreshCw, Receipt, DollarSign,
 } from 'lucide-react'
 import api, { baixarCsv } from '../services/api'
-import { useAuth } from '../context/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────
 interface Municipe {
@@ -158,8 +158,7 @@ function Field({ label, value, onChange, type = 'text', mask, required, half, as
 
 // ── Main component ─────────────────────────────────────────────
 export default function Municipes() {
-  const { user } = useAuth()
-  const municipioId = user?.municipioId ?? '11111111-0000-0000-0000-000000000001'
+  const municipioId = useCidade().municipioId
 
   const [data, setData] = useState<PageResult | null>(null)
   const [loading, setLoading] = useState(true)
@@ -367,7 +366,7 @@ export default function Municipes() {
               <s.icon size={16} />
             </div>
             <div className="min-w-0">
-              <p className="text-xl font-extrabold text-slate-800 leading-none">{s.value.toLocaleString('pt-BR')}</p>
+              <p className="text-xl font-bold text-slate-800 leading-none">{s.value.toLocaleString('pt-BR')}</p>
               <p className="text-xs text-slate-500 mt-0.5 leading-tight">{s.label}</p>
             </div>
           </div>
@@ -606,7 +605,7 @@ export default function Municipes() {
                       </div>
                       <div>
                         <p className="text-xs text-emerald-600 font-semibold">Total de impostos pagos</p>
-                        <p className="text-lg font-extrabold text-emerald-800">
+                        <p className="text-lg font-bold text-emerald-800">
                           {extratoSoma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                         </p>
                       </div>
@@ -774,7 +773,7 @@ export default function Municipes() {
                   </div>
                   <div>
                     <p className="text-xs text-emerald-600 font-semibold">Total de impostos pagos</p>
-                    <p className="text-xl font-extrabold text-emerald-800">
+                    <p className="text-xl font-bold text-emerald-800">
                       {extratoSoma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </p>
                   </div>
@@ -879,7 +878,7 @@ export default function Municipes() {
                       { label: 'Ignorados', value: importResult.ignorados, color: 'text-amber-600' },
                     ].map(s => (
                       <div key={s.label} className="bg-slate-50 rounded-xl p-3 text-center">
-                        <p className={`text-2xl font-extrabold ${s.color}`}>{s.value}</p>
+                        <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
                         <p className="text-xs text-slate-500 mt-0.5">{s.label}</p>
                       </div>
                     ))}

@@ -69,7 +69,7 @@ export default function Carousel({ slides, autoPlayMs = 4000 }: CarouselProps) {
             <p className="text-xs sm:text-sm font-semibold text-emerald-400 uppercase tracking-widest mb-1">
               Cidade360
             </p>
-            <h3 className="text-xl sm:text-3xl font-extrabold leading-tight mb-1 drop-shadow">
+            <h3 className="text-xl sm:text-3xl font-bold leading-tight mb-1 drop-shadow">
               {slide.title}
             </h3>
             <p className="text-sm sm:text-base text-white/80 drop-shadow">

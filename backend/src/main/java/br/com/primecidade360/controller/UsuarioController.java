@@ -108,7 +108,7 @@ public class UsuarioController {
     }
 
     private Usuario resolverUsuario(UserDetails userDetails) {
-        return usuarioRepository.findByEmail(userDetails.getUsername())
+        return usuarioRepository.findById(UUID.fromString(userDetails.getUsername()))
                 .orElseThrow(() -> new IllegalStateException("Usuário não encontrado"));
     }
 

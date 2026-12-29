@@ -1,17 +1,21 @@
 package br.com.primecidade360.controller;
 
-import br.com.primecidade360.dto.CadastroRequest;
+import br.com.primecidade360.dto.CadastroCidadaoRequest;
 import br.com.primecidade360.dto.LoginRequest;
 import br.com.primecidade360.dto.LoginResponse;
 import br.com.primecidade360.service.AuthService;
-import br.com.primecidade360.service.CadastroService;
 import br.com.primecidade360.service.ContaInativaException;
+import br.com.primecidade360.security.IpVisitante;
+import br.com.primecidade360.security.LimiteDeUso;
 import br.com.primecidade360.service.ContaJaAtivaException;
+import br.com.primecidade360.service.ContaService;
 import br.com.primecidade360.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,8 +30,9 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
-    private final CadastroService cadastroService;
     private final UsuarioService usuarioService;
+    private final ContaService contaService;
+    private final LimiteDeUso limite;
 
     @PostMapping("/login")
     @Operation(summary = "Realizar login")
@@ -35,61 +40,42 @@ public class AuthController {
         try {
             return ResponseEntity.ok(authService.login(request));
         } catch (ContaInativaException e) {
+            String codigo = request.isCidadao() && contaService.retomarCadastro(e.getEmail()) ? "CADASTRO_PENDENTE" : "CONTA_INATIVA";
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("codigo", "CONTA_INATIVA", "email", e.getEmail()));
+                    .body(Map.of("codigo", codigo, "email", e.getEmail()));
         }
     }
 
-    @PostMapping("/cadastro")
-    @Operation(summary = "Cadastrar prefeitura")
-    public ResponseEntity<Map<String, String>> cadastrar(
-            @Valid @RequestBody CadastroRequest request,
-            HttpServletRequest httpRequest) {
-        try {
-            String ip = obterIp(httpRequest);
-            String ua = httpRequest.getHeader("User-Agent");
-            request.setIp(ip);
-            request.setUserAgent(ua);
-            cadastroService.cadastrar(request);
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("mensagem", "Cadastro realizado! Verifique seu e-mail para ativar a conta."));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("erro", e.getMessage()));
-        }
+    /** A resposta é a mesma para e-mail novo ou já cadastrado, para não revelar quem tem conta. */
+    @PostMapping("/cidadao")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Cadastrar cidadão")
+    public void cadastrarCidadao(@Valid @RequestBody CadastroCidadaoRequest dados, HttpServletRequest req) {
+        limite.exigir("cadastro", req, 20);
+        contaService.cadastrar(dados, IpVisitante.de(req), req.getHeader("User-Agent"));
     }
 
-    private boolean isSenhaForte(String senha) {
-        return senha.length() >= 8
-            && senha.matches(".*[A-Z].*")
-            && senha.matches(".*[a-z].*")
-            && senha.matches(".*\\d.*")
-            && senha.matches(".*[^A-Za-z0-9].*");
+    @PostMapping("/senha/codigo")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Enviar código para criar ou trocar a senha")
+    public void pedirCodigo(@Valid @RequestBody PedidoCodigo dados, HttpServletRequest req) {
+        limite.exigir("cadastro", req, 20);
+        contaService.pedirCodigo(dados.email(), dados.cidadao());
     }
 
-    private String obterIp(HttpServletRequest req) {
-        String forwarded = req.getHeader("X-Forwarded-For");
-        return (forwarded != null && !forwarded.isBlank())
-                ? forwarded.split(",")[0].trim()
-                : req.getRemoteAddr();
+    @PostMapping("/senha")
+    @Operation(summary = "Criar ou trocar a senha com o código do e-mail")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void definirSenha(@Valid @RequestBody NovaSenha dados, HttpServletRequest req) {
+        limite.exigir("senha", req, 30);
+        contaService.definirSenha(dados.email(), dados.codigo(), dados.senha(), dados.cidadao());
     }
 
-    @GetMapping("/ativar")
-    @Operation(summary = "Ativar conta via token")
-    public ResponseEntity<Map<String, String>> ativar(@RequestParam String token) {
-        try {
-            cadastroService.ativarConta(token);
-            return ResponseEntity.ok(Map.of("mensagem", "Conta ativada com sucesso! Você já pode fazer login."));
-        } catch (ContaJaAtivaException e) {
-            return ResponseEntity.ok(Map.of("codigo", "JA_ATIVO", "mensagem", "Conta já ativada."));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("erro", e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.GONE)
-                    .body(Map.of("erro", e.getMessage()));
-        }
-    }
+    public record PedidoCodigo(@NotBlank(message = "E-mail é obrigatório") @Email(message = "E-mail inválido") String email, boolean cidadao) {}
+
+    public record NovaSenha(@NotBlank(message = "E-mail é obrigatório") String email,
+                            @NotBlank(message = "Código é obrigatório") String codigo,
+                            @NotBlank(message = "Senha é obrigatória") String senha, boolean cidadao) {}
 
     @PostMapping("/ativar-membro")
     @Operation(summary = "Ativar conta de membro da equipe e definir senha")
@@ -99,7 +85,7 @@ public class AuthController {
         if (token.isBlank() || senha.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Token e senha são obrigatórios"));
         }
-        if (!isSenhaForte(senha)) {
+        if (!ContaService.senhaForte(senha)) {
             return ResponseEntity.badRequest().body(Map.of("erro",
                 "A senha deve ter no mínimo 8 caracteres, letra maiúscula, minúscula, número e símbolo"));
         }
@@ -122,8 +108,8 @@ public class AuthController {
         if (email.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("erro", "E-mail é obrigatório"));
         }
-        cadastroService.reenviarAtivacao(email);
+        usuarioService.reenviarAtivacao(email);
         return ResponseEntity.ok(Map.of("mensagem",
-                "Se houver um cadastro pendente com este e-mail, enviaremos um novo link de ativação."));
+                "Se houver um convite pendente com este e-mail, enviaremos um novo link de ativação."));
     }
 }

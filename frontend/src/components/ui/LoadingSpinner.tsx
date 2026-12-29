@@ -3,7 +3,7 @@ export default function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' | '
   return (
     <div className="flex items-center justify-center p-4">
       <div className={`${sizeClass} border-3 border-primary-200 border-t-primary-800 rounded-full animate-spin`}
-        style={{ borderTopColor: '#1e40af', borderColor: '#bfdbfe', borderWidth: 3 }}
+        style={{ borderTopColor: '#184e85', borderColor: '#bfdbfe', borderWidth: 3 }}
       />
     </div>
   )

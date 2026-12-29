@@ -3,18 +3,13 @@ import {
   MapPin, BarChart3, Truck, ClipboardList,
 } from 'lucide-react'
 import AppModulePage from '../components/ui/AppModulePage'
-import type { SectorConfig } from '../components/layout/SectorPage'
+import type { SectorConfig } from '../components/ui/AppModulePage'
 
 const cfg: SectorConfig = {
   slug: 'infraestrutura',
   title: 'Infraestrutura',
   subtitle: 'Obras e Infraestrutura Urbana Eficiente',
   description: 'Gerencie obras públicas, pavimentação, saneamento básico e manutenção de ativos com transparência total — desde a licitação até a conclusão, com fotos, cronogramas e indicadores.',
-  heroGradient: 'bg-gradient-to-br from-purple-700 via-purple-600 to-violet-700',
-  heroBg: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1400&q=80',
-  accentColor: 'text-purple-600',
-  accentBg: 'bg-purple-50',
-  accentText: 'text-purple-600',
   icon: Building2,
   dynamicStats: [
     { label: 'Obras cadastradas', slug: 'gestao-obras', sub: 'registros' },
@@ -179,7 +174,6 @@ const cfg: SectorConfig = {
     'Número de solicitações de manutenção de vias',
     'Investimento per capita em infraestrutura (R$/hab)',
   ],
-  benefits: [],
 }
 
 export default function InfraestruturaApp() {

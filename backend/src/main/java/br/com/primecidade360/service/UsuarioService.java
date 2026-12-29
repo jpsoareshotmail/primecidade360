@@ -42,14 +42,14 @@ public class UsuarioService {
 
     public List<UsuarioDto> listar(UUID municipioId) {
         return usuarioRepository.findByMunicipioIdOrderByNomeAsc(municipioId)
-                .stream().map(this::toDto).collect(Collectors.toList());
+                .stream().filter(u -> u.getPerfil() != Usuario.Perfil.CIDADAO).map(this::toDto).collect(Collectors.toList());
     }
 
     @Transactional
     public UsuarioDto criar(CreateUsuarioRequest req, UUID municipioId, String municipioNome, String municipioEstado) {
         String email = req.getEmail().trim().toLowerCase();
 
-        if (usuarioRepository.existsByEmail(email)) {
+        if (usuarioRepository.existsByEmailAndPerfilNot(email, Usuario.Perfil.CIDADAO)) {
             throw new IllegalStateException("E-mail já está em uso");
         }
 
@@ -84,7 +84,7 @@ public class UsuarioService {
         Usuario usuario = buscarDoMunicipio(id, municipioId);
 
         String novoEmail = req.getEmail().trim().toLowerCase();
-        if (!novoEmail.equals(usuario.getEmail()) && usuarioRepository.existsByEmailAndIdNot(novoEmail, id)) {
+        if (!novoEmail.equals(usuario.getEmail()) && usuarioRepository.existsByEmailAndPerfilNotAndIdNot(novoEmail, Usuario.Perfil.CIDADAO, id)) {
             throw new IllegalStateException("E-mail já está em uso");
         }
 
@@ -160,7 +160,7 @@ public class UsuarioService {
             throw new ContaJaAtivaException("Conta já ativada");
         }
 
-        // Sem prazo = conta desativada pela equipe; com aceite = cadastro público, que ativa por outro link
+        // Sem prazo = conta desativada pela equipe; com aceite = cadastro público antigo, que não existe mais
         if (usuario.getTokenAtivacaoExpiracao() == null || aceiteTermosRepository.existsByUsuarioId(usuario.getId())) {
             throw new IllegalArgumentException("Token de ativação inválido ou já utilizado");
         }
@@ -176,9 +176,23 @@ public class UsuarioService {
         log.info("Membro ativado: {}", usuario.getEmail());
     }
 
+    /**
+     * Reenvia o convite para o e-mail já cadastrado. Não informa se a conta existe,
+     * e ignora contas ativas ou desativadas pela equipe.
+     */
+    @Transactional
+    public void reenviarAtivacao(String email) {
+        usuarioRepository.conta(email, false)
+                .filter(u -> !u.getAtivo() && u.getTokenAtivacaoExpiracao() != null && u.getMunicipio() != null)
+                .filter(u -> !aceiteTermosRepository.existsByUsuarioId(u.getId()))
+                .ifPresentOrElse(u -> reenviarConvite(u.getId(), u.getMunicipio().getId()),
+                        () -> log.info("Reenvio de ativação ignorado: não há convite pendente"));
+    }
+
     private Usuario buscarDoMunicipio(UUID id, UUID municipioId) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado"));
+        if (usuario.getPerfil() == Usuario.Perfil.CIDADAO) throw new IllegalArgumentException("Usuário não encontrado");
         if (usuario.getMunicipio() == null || !usuario.getMunicipio().getId().equals(municipioId)) {
             throw new IllegalArgumentException("Usuário não pertence a este município");
         }
@@ -186,11 +200,10 @@ public class UsuarioService {
     }
 
     private Usuario.Perfil parsePerfil(String perfil) {
-        try {
-            return Usuario.Perfil.valueOf(perfil.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Perfil inválido: " + perfil);
-        }
+        // Cidadão se cadastra pelo site e não faz parte da equipe
+        return Arrays.stream(Usuario.Perfil.values())
+                .filter(p -> p != Usuario.Perfil.CIDADAO && p.name().equalsIgnoreCase(perfil)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Perfil inválido: " + perfil));
     }
 
     private UsuarioDto toDto(Usuario u) {

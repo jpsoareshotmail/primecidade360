@@ -1,4 +1,7 @@
-import { Building2, FileText, AlertTriangle, DollarSign, TrendingUp, Newspaper, CheckCircle, Users, Store, Home, Receipt, Clock } from 'lucide-react'
+import { Building2, FileText, AlertTriangle, DollarSign, TrendingUp, Newspaper, CheckCircle, Users, Store, Home, Receipt, Clock, Globe } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { administrador } from '../services/perfil'
 import KPICard from '../components/ui/KPICard'
 import BarChart from '../components/charts/BarChart'
 import PieChart from '../components/charts/PieChart'
@@ -14,6 +17,7 @@ function formatCurrency(value: number) {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth()
   const { data: summary, isLoading: loadingSummary, isError, refetch } = useDashboardSummary()
   const { data: obras } = useObras()
   const { data: atendimentos } = useResumoAtendimentos()
@@ -24,10 +28,10 @@ export default function Dashboard() {
   if (isError || !summary) return <ErroCarregamento onRetry={refetch} />
 
   const obrasByStatus = [
-    { status: 'Planejadas',    value: summary.totalObras - summary.obrasEmExecucao - summary.obrasConcluidas - summary.obrasParalisadas, fill: '#3b82f6' },
-    { status: 'Em Execução',   value: summary?.obrasEmExecucao || 0,   fill: '#f59e0b' },
-    { status: 'Concluídas',    value: summary?.obrasConcluidas || 0,   fill: '#10b981' },
-    { status: 'Paralisadas',   value: summary?.obrasParalisadas || 0,  fill: '#ef4444' },
+    { status: 'Planejadas',    value: summary.totalObras - summary.obrasEmExecucao - summary.obrasConcluidas - summary.obrasParalisadas, fill: '#3571a8' },
+    { status: 'Em Execução',   value: summary?.obrasEmExecucao || 0,   fill: '#d9a514' },
+    { status: 'Concluídas',    value: summary?.obrasConcluidas || 0,   fill: '#2f8757' },
+    { status: 'Paralisadas',   value: summary?.obrasParalisadas || 0,  fill: '#b3372f' },
   ]
 
   const barData = obrasByStatus.map(o => ({ status: o.status, Obras: o.value }))
@@ -43,7 +47,7 @@ export default function Dashboard() {
   const atendimentosPorAssunto = [
     ...assuntos.slice(0, 5),
     ...(assuntos.length > 5 ? [['Demais', assuntos.slice(5).reduce((s, [, n]) => s + n, 0)] as [string, number]] : []),
-  ].map(([name, value], i) => ({ name, value, color: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#64748b'][i] }))
+  ].map(([name, value], i) => ({ name, value, color: ['#b3372f', '#d9a514', '#2f8757', '#3571a8', '#8fb4d6', '#64748b'][i] }))
 
   const top5Obras = obras?.slice(0, 5) || []
 
@@ -54,17 +58,14 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Header da cidade */}
-      <div className="bg-gradient-to-r from-primary-800 to-primary-700 rounded-xl p-5 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold">{summary?.nomeMunicipio || 'Município'} - {summary?.estadoMunicipio}</h1>
-            <p className="text-primary-200 text-sm mt-0.5">Plataforma de Gestão Municipal Inteligente</p>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-2 rounded-lg">
-            <CheckCircle size={16} className="text-green-300" />
-            <span className="text-sm font-medium">Sistema Operacional</span>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+        <h1 className="text-2xl font-bold text-primary-900">{summary?.nomeMunicipio || 'Município'} - {summary?.estadoMunicipio}</h1>
+        <p className="text-slate-600 text-sm mt-0.5">Resumo da gestão municipal</p>
         </div>
+        {administrador(user?.perfil) && (
+          <Link to="/administracao/site" className="btn-primary text-sm inline-flex items-center gap-2"><Globe size={16} /> Editar o site da cidade</Link>
+        )}
       </div>
 
       {/* Cadastros e Patrimônio */}
@@ -107,7 +108,7 @@ export default function Dashboard() {
                 <Clock size={16} className="text-amber-600" />
               </div>
               <div>
-                <p className="text-lg font-extrabold text-amber-800">{summary?.impostosEmpresaPendentes || 0}</p>
+                <p className="text-lg font-bold text-amber-800">{summary?.impostosEmpresaPendentes || 0}</p>
                 <p className="text-xs text-amber-600">Pendentes / Vencidos</p>
               </div>
             </div>
@@ -116,7 +117,7 @@ export default function Dashboard() {
                 <CheckCircle size={16} className="text-emerald-600" />
               </div>
               <div>
-                <p className="text-lg font-extrabold text-emerald-800">{summary?.impostosEmpresaPagos || 0}</p>
+                <p className="text-lg font-bold text-emerald-800">{summary?.impostosEmpresaPagos || 0}</p>
                 <p className="text-xs text-emerald-600">Pagos</p>
               </div>
             </div>
@@ -125,7 +126,7 @@ export default function Dashboard() {
                 <Receipt size={16} className="text-red-500" />
               </div>
               <div>
-                <p className="text-sm font-extrabold text-red-800">{formatCurrency(summary?.impostosEmpresaSomaPendente || 0)}</p>
+                <p className="text-sm font-bold text-red-800">{formatCurrency(summary?.impostosEmpresaSomaPendente || 0)}</p>
                 <p className="text-xs text-red-500">A arrecadar</p>
               </div>
             </div>
@@ -134,7 +135,7 @@ export default function Dashboard() {
                 <DollarSign size={16} className="text-emerald-600" />
               </div>
               <div>
-                <p className="text-sm font-extrabold text-emerald-800">{formatCurrency(summary?.impostosEmpresaSomaPaga || 0)}</p>
+                <p className="text-sm font-bold text-emerald-800">{formatCurrency(summary?.impostosEmpresaSomaPaga || 0)}</p>
                 <p className="text-xs text-emerald-600">Já arrecadado</p>
               </div>
             </div>
@@ -199,7 +200,7 @@ export default function Dashboard() {
           <h3 className="text-sm font-semibold text-slate-700 mb-4">Obras por Status</h3>
           <BarChart
             data={barData}
-            bars={[{ key: 'Obras', name: 'Obras', color: '#1e40af' }]}
+            bars={[{ key: 'Obras', name: 'Obras', color: '#184e85' }]}
             xKey="status"
             height={220}
           />
@@ -211,8 +212,8 @@ export default function Dashboard() {
             <BarChart
               data={indicadoresPorArea}
               bars={[
-                { key: 'Na meta', name: 'Na meta', color: '#10b981' },
-                { key: 'Fora da meta', name: 'Fora da meta', color: '#f59e0b' },
+                { key: 'Na meta', name: 'Na meta', color: '#2f8757' },
+                { key: 'Fora da meta', name: 'Fora da meta', color: '#d9a514' },
               ]}
               xKey="area"
               height={220}

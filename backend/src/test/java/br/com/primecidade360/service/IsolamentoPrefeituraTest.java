@@ -1,5 +1,6 @@
 package br.com.primecidade360.service;
 
+import br.com.primecidade360.config.CidadeInstalada;
 import br.com.primecidade360.dto.*;
 import br.com.primecidade360.entity.*;
 import br.com.primecidade360.repository.*;
@@ -28,7 +29,8 @@ class IsolamentoPrefeituraTest {
     private final Municipio b = Municipio.builder().id(UUID.randomUUID()).nome("B").build();
     private final UUID id = UUID.randomUUID();
 
-    private final AcessoMunicipio acesso = new AcessoMunicipio();
+    private final CidadeInstalada cidade = mock(CidadeInstalada.class);
+    private final AcessoMunicipio acesso = new AcessoMunicipio(cidade);
     private final MunicipioRepository municipios = mock(MunicipioRepository.class);
     private final MunicipeRepository municipes = mock(MunicipeRepository.class);
     private final EmpresaRepository empresas = mock(EmpresaRepository.class);
@@ -50,7 +52,8 @@ class IsolamentoPrefeituraTest {
 
     @BeforeEach
     void logarNaCidadeA() {
-        var usuario = new UsuarioAutenticado(Usuario.builder().email("admin@a.gov.br").senhaHash("x")
+        when(cidade.eh(a.getId())).thenReturn(true);
+        var usuario = new UsuarioAutenticado(Usuario.builder().id(UUID.randomUUID()).email("admin@a.gov.br").senhaHash("x")
                 .perfil(Usuario.Perfil.ADMIN).municipio(a).build());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));

@@ -70,7 +70,7 @@ export default function Transparencia() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit max-w-full overflow-x-auto">
         {TABS.map(t => (
           <button
             key={t.key}

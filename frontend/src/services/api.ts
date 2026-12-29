@@ -6,7 +6,6 @@ import type {
   IndicadorCategoriaResponse,
   ValorIndicadorResponse,
   ObraResponse,
-  Prefeitura,
   ContratoResponse,
   DespesaResponse,
   ReceitaResponse,
@@ -40,9 +39,12 @@ api.interceptors.response.use(
     const status = error.response?.status
     const rotaDeLogin = error.config?.url?.startsWith('/auth/')
     if (status === 401 && !rotaDeLogin) {
+      const tinhaSessao = !!localStorage.getItem('primecidade360_token')
       localStorage.removeItem('primecidade360_token')
       localStorage.removeItem('primecidade360_user')
-      window.location.href = '/login?sessao=expirada'
+      if (window.location.pathname.startsWith('/administracao')) window.location.href = '/administracao?sessao=expirada'
+      else if (window.location.pathname.startsWith('/cidadao/')) window.location.href = '/cidadao?sessao=expirada'
+      else if (tinhaSessao) window.location.reload() // no site, o visitante continua sem login
     } else if (error.config?.method === 'get' && status !== 404 && !error.config.url?.includes('/consulta/')) {
       window.dispatchEvent(new Event(EVENTO_FALHA_API))
     }
@@ -79,11 +81,6 @@ export const obraApi = {
     (await api.get<ObraResponse[]>(`/obras?municipioId=${municipioId}${status ? `&status=${status}` : ''}`)).data,
   getById: async (id: string) =>
     (await api.get<ObraResponse>(`/obras/${id}`)).data,
-}
-
-export const prefeituraApi = {
-  getAll: async () =>
-    (await api.get<Prefeitura[]>('/localidades/prefeituras')).data,
 }
 
 export const transparenciaApi = {

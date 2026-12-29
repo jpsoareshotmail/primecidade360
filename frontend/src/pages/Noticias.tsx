@@ -1,8 +1,10 @@
 import { Calendar, Tag, Newspaper } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import ErroCarregamento from '../components/ui/ErroCarregamento'
+import NoticiaModal from '../components/ui/NoticiaModal'
 import { useNoticias } from '../hooks/useApi'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { NoticiaResponse } from '../types'
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -14,34 +16,12 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Infraestrutura': 'bg-violet-100 text-violet-700',
 }
 
-function NoticiaModal({ noticia, onClose }: { noticia: NoticiaResponse; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="p-6">
-          <div className="flex items-center gap-2 mb-3">
-            <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${CATEGORY_COLORS[noticia.categoria] || 'bg-slate-100 text-slate-600'}`}>
-              {noticia.categoria}
-            </span>
-            <span className="text-xs text-slate-400">
-              {new Date(noticia.dataPublicacao).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-3">{noticia.titulo}</h2>
-          <p className="text-slate-500 font-medium mb-4">{noticia.resumo}</p>
-          <div className="prose prose-sm text-slate-700">
-            <p>{noticia.conteudo}</p>
-          </div>
-          <button onClick={onClose} className="btn-secondary mt-6">Fechar</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function Noticias() {
   const { data: noticias, isLoading, isError, refetch } = useNoticias()
-  const [selected, setSelected] = useState<NoticiaResponse | null>(null)
+  const [escolhida, setSelected] = useState<NoticiaResponse | null | undefined>()
+  // O link da busca já abre a notícia
+  const [params] = useSearchParams()
+  const selected = escolhida === undefined ? noticias?.find(n => n.id === params.get('id')) : escolhida
 
   if (isLoading) return <LoadingSpinner size="lg" />
   if (isError) return <ErroCarregamento onRetry={refetch} />
@@ -61,20 +41,15 @@ export default function Noticias() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {lista.map((noticia, i) => (
+          {lista.map(noticia => (
             <div
               key={noticia.id}
               className="card cursor-pointer hover:shadow-card-hover transition-shadow duration-200 flex flex-col"
               onClick={() => setSelected(noticia)}
             >
-              {/* Image placeholder */}
-              <div className={`h-36 rounded-lg mb-4 flex items-center justify-center ${
-                ['bg-primary-50', 'bg-green-50', 'bg-amber-50', 'bg-red-50', 'bg-violet-50'][i % 5]
-              }`}>
-                <Newspaper size={32} className={[
-                  'text-primary-300', 'text-green-300', 'text-amber-300', 'text-red-300', 'text-violet-300'
-                ][i % 5]} />
-              </div>
+              {noticia.imagemUrl
+                ? <img src={noticia.imagemUrl} alt="" loading="lazy" className="h-40 w-full object-cover rounded-lg mb-4" />
+                : <div className="h-40 rounded-lg mb-4 flex items-center justify-center bg-primary-50"><Newspaper size={32} className="text-primary-300" /></div>}
 
               <div className="flex items-center gap-2 mb-2">
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORY_COLORS[noticia.categoria] || 'bg-slate-100 text-slate-600'}`}>

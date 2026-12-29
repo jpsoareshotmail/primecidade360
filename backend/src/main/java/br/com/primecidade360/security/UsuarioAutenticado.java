@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Usuário da requisição, com o município lido do banco (nunca do token ou da requisição). */
+/** Usuário da requisição, identificado pelo id (o e-mail pode ter duas contas), com o município lido do banco (nunca do token ou da requisição). */
 @Getter
 public class UsuarioAutenticado extends User {
 
@@ -19,7 +19,7 @@ public class UsuarioAutenticado extends User {
     private final UUID municipioId;
 
     public UsuarioAutenticado(Usuario usuario) {
-        super(usuario.getEmail(), usuario.getSenhaHash(),
+        super(usuario.getId().toString(), usuario.getSenhaHash(),
                 List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getPerfil().name())));
         this.id = usuario.getId();
         this.perfil = usuario.getPerfil();

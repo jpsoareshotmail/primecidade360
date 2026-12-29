@@ -18,6 +18,9 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: public
         format_sql: true
+  mvc:
+    async:
+      request-timeout: 120s # respostas do assistente
   servlet:
     multipart:
       max-file-size: 5MB
@@ -57,10 +60,21 @@ server:
     context-path: /
 
 app:
+  # Cada prefeitura tem o seu ambiente: esta e a cidade desta instalacao.
+  cidade:
+    ibge: "${CIDADE_IBGE:}"
+    demonstracao: ${DEMONSTRACAO:false}
+  # Convidado por e-mail quando o ambiente ainda nao tem administrador.
+  admin:
+    nome: ${ADMIN_NOME:}
+    email: ${ADMIN_EMAIL:}
   base-url: ${APP_BASE_URL:http://localhost:5173}
   cors:
     # Enderecos que podem chamar a API, separados por virgula. Padrao: o proprio site.
     origens: ${CORS_ORIGENS:${app.base-url}}
+  # Responde as perguntas do site (IA Cidadao). Vazio desliga o assistente.
+  assistente:
+    url: ${ASSISTENTE_URL:https://www.iacidadao.com.br}
   jwt:
     secret: ${JWT_SECRET}
     expiration: 86400000

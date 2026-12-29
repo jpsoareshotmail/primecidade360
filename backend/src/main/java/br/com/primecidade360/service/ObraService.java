@@ -41,7 +41,7 @@ public class ObraService {
     public ObraResponse findById(UUID id) {
         Obra obra = obraRepository.findById(id)
                 .orElseThrow(() -> new NaoEncontradoException("Obra não encontrada"));
-        acesso.exigirSeAutenticado(obra.getMunicipio().getId());
+        acesso.exigirPublico(obra.getMunicipio().getId());
         return toResponse(obra);
     }
 

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -28,25 +29,15 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         String email = request.getEmail().trim().toLowerCase();
 
-        // Check for inactive account before Spring Security auth to give a specific error
-        usuarioRepository.findByEmail(email).ifPresent(u -> {
-            if (!u.getAtivo()) {
-                throw new ContaInativaException(email);
-            }
-        });
+        Optional<Usuario> conta = usuarioRepository.conta(email, request.isCidadao());
+        if (conta.isPresent() && !conta.get().getAtivo()) throw new ContaInativaException(email);
 
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, request.getSenha())
-        );
+        // Sem conta, confere um id que não existe: a resposta é igual à de senha errada
+        String id = conta.map(Usuario::getId).orElseGet(UUID::randomUUID).toString();
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(id, request.getSenha()));
 
-        Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        UserDetails userDetails = new User(
-                usuario.getEmail(),
-                usuario.getSenhaHash(),
-                List.of()
-        );
+        Usuario usuario = conta.orElseThrow();
+        UserDetails userDetails = new User(id, usuario.getSenhaHash(), List.of());
 
         UUID municipioId = usuario.getMunicipio() != null ? usuario.getMunicipio().getId() : null;
 

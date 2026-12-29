@@ -3,18 +3,13 @@ import {
   Users, Utensils, ClipboardList, AlertTriangle,
 } from 'lucide-react'
 import AppModulePage from '../components/ui/AppModulePage'
-import type { SectorConfig } from '../components/layout/SectorPage'
+import type { SectorConfig } from '../components/ui/AppModulePage'
 
 const cfg: SectorConfig = {
   slug: 'educacao',
   title: 'Educação',
   subtitle: 'Educação Municipal com Dados Reais',
   description: 'Acompanhe matrículas, IDEB por escola, frequência, evasão e investimento em educação. Tome decisões pedagógicas e estruturais baseadas em evidências concretas.',
-  heroGradient: 'bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700',
-  heroBg: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1400&q=80',
-  accentColor: 'text-blue-600',
-  accentBg: 'bg-blue-50',
-  accentText: 'text-blue-600',
   icon: GraduationCap,
   dynamicStats: [
     { label: 'Matrículas ativas', slug: 'matriculas', sub: 'cadastradas' },
@@ -171,7 +166,6 @@ const cfg: SectorConfig = {
     'Número de vagas ofertadas em creches (0–3 anos)',
     'Cobertura do Programa Bolsa Família vinculada à frequência (%)',
   ],
-  benefits: [],
 }
 
 export default function EducacaoApp() {

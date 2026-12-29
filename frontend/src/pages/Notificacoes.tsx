@@ -1,10 +1,10 @@
+import { useCidade } from '../context/CidadeContext'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Bell, AlertTriangle, FileText, MessageSquareWarning,
   ShieldAlert, CheckCircle, Info, ArrowLeft,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 
 interface Notificacao {
@@ -19,14 +19,14 @@ interface Notificacao {
 }
 
 const MODULO_ROUTE: Record<string, string> = {
-  seguranca:      '/app/seguranca',
-  financas:       '/app/financas',
-  educacao:       '/app/educacao',
-  saude:          '/app/saude',
-  cemiterio:      '/app/cemiterio',
-  infraestrutura: '/app/infraestrutura',
-  'meio-ambiente':'/app/meio-ambiente',
-  atendimentos:   '/app/atendimentos',
+  seguranca:      '/administracao/seguranca',
+  financas:       '/administracao/financas',
+  educacao:       '/administracao/educacao',
+  saude:          '/administracao/saude',
+  cemiterio:      '/administracao/cemiterio',
+  infraestrutura: '/administracao/infraestrutura',
+  'meio-ambiente':'/administracao/meio-ambiente',
+  atendimentos:   '/administracao/atendimentos',
 }
 
 function NivelBadge({ nivel }: { nivel: string }) {
@@ -66,12 +66,11 @@ function formatDate(iso: string) {
 }
 
 export default function Notificacoes() {
-  const { user } = useAuth()
   const navigate = useNavigate()
   const [items, setItems] = useState<Notificacao[]>([])
   const [loading, setLoading] = useState(true)
 
-  const municipioId = user?.municipioId ?? '11111111-0000-0000-0000-000000000001'
+  const municipioId = useCidade().municipioId
 
   useEffect(() => {
     api.get<Notificacao[]>(`/notificacoes?municipioId=${municipioId}`)
@@ -131,8 +130,8 @@ export default function Notificacoes() {
           {items.map(n => (
             <button
               key={n.id}
-              onClick={() => navigate(MODULO_ROUTE[n.modulo] ?? '/app/dashboard')}
-              className={`w-full text-left bg-white border border-slate-100 border-l-4 ${nivelBorder(n.nivel)} rounded-xl px-4 py-3.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 group`}
+              onClick={() => navigate(MODULO_ROUTE[n.modulo] ?? '/administracao/painel')}
+              className={`w-full text-left bg-white border border-slate-100 border-l-4 ${nivelBorder(n.nivel)} rounded-xl px-4 py-3.5 hover:shadow-md transition-all duration-150 group`}
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">

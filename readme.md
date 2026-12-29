@@ -1,6 +1,8 @@
 # Cidade360
 
-Plataforma de inteligência municipal com visão  da cidade. Gerencia obras, indicadores, transparência pública, denúncias de cidadãos e notícias municipais.
+Sistema de gestão municipal e site da prefeitura: atendimento ao cidadão, transparência, obras, indicadores, notícias e áreas internas.
+
+Cada prefeitura tem o seu próprio ambiente (servidor, banco, endereço e senhas). Nada é compartilhado entre elas. A demonstração usa Mairiporã - SP, com dados fictícios.
 
 ## Estrutura do Projeto
 
@@ -21,7 +23,7 @@ primecidade360/
 
 ## 1. Banco de Dados
 
-Crie primeiro o arquivo de configuração e preencha as senhas e a chave JWT:
+Crie primeiro o arquivo de configuração e preencha a cidade (`CIDADE_IBGE`), as senhas e a chave JWT:
 
 ```bash
 cd backend
@@ -37,11 +39,11 @@ docker compose --env-file ../backend/.env up -d
 
 Sem Docker, crie um banco vazio chamado `primecidade360`.
 
-As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V7__descricao.sql`) e não edite os que já foram aplicados.
+As tabelas, os dados do IBGE e o catálogo de indicadores são criados pelo backend (Flyway) quando ele inicia. As migrações ficam em `backend/src/main/resources/db/migration`. Para mudar o banco, crie um arquivo novo (`V8__descricao.sql`) e não edite os que já foram aplicados.
 
 ### Dados de demonstração (opcional)
 
-Só em ambiente de desenvolvimento, pois criam usuários com senha conhecida. Depois de iniciar o backend uma vez, na pasta `database`:
+Só em ambiente de desenvolvimento, pois criam usuários com senha conhecida. No `backend/.env`, use `CIDADE_IBGE=3528502` e `DEMONSTRACAO=true`, inicie o backend uma vez e rode na pasta `database`:
 
 ```bash
 for f in demo/*.sql; do psql -h localhost -U postgres -d primecidade360 -v ON_ERROR_STOP=1 -f "$f" || break; done
@@ -74,6 +76,14 @@ Swagger UI: **http://localhost:8080/swagger-ui.html**
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | POST | `/api/v1/auth/login` | Login |
+| POST | `/api/v1/auth/cidadao` | Cadastro do cidadão (a senha é criada com o código do e-mail) |
+| POST | `/api/v1/auth/senha/codigo` | Envia por e-mail o código para criar ou trocar a senha |
+| POST | `/api/v1/auth/senha` | Cria a senha com o e-mail e o código |
+| GET | `/api/v1/cidadao` | Conta do cidadão; `/impostos` e `/imoveis` só com a identidade confirmada |
+| GET, POST | `/api/v1/cidadao/chat` | Conversa do cidadão com a prefeitura; a equipe usa `/api/v1/conversas` |
+| GET | `/api/v1/contas-cidadao` | Contas de cidadãos, para a prefeitura confirmar ou bloquear |
+| POST | `/api/v1/assistente` | Pergunta ao assistente do site |
+| GET | `/api/v1/portal` | Cidade deste ambiente e conteúdo do site |
 | GET | `/api/v1/dashboard/summary` | KPIs do dashboard |
 | GET | `/api/v1/indicadores` | Lista indicadores |
 | GET | `/api/v1/indicadores/{id}/valores` | Histórico de valores |
@@ -91,7 +101,9 @@ Swagger UI: **http://localhost:8080/swagger-ui.html**
 | Email | Senha | Perfil |
 |-------|-------|--------|
 | admin@primecidade360.com.br | admin@123 | ADMIN |
-| gestor@sjrp.sp.gov.br | admin@123 | GESTOR |
+| gestor@primecidade360.com.br | admin@123 | GESTOR |
+| vereador@primecidade360.com.br | admin@123 | VEREADOR |
+| cidadao@primecidade360.com.br | admin@123 | CIDADAO (entra em `/cidadao`) |
 
 ---
 
@@ -111,23 +123,60 @@ O frontend precisa do backend e do banco ligados: não há mais modo offline com
 
 ### Páginas
 
+**Site do cidadão** (só a área do cidadão pede login)
+
 | Rota | Página |
 |------|--------|
-| `/` | Dashboard com KPIs e gráficos |
+| `/` | Página inicial: serviços, notícias, agenda, publicações, obras, vagas, telefones e perguntas |
+| `/atendimento` | Abrir e acompanhar pedidos |
+| `/transparencia` | Contratos, despesas, receitas |
 | `/obras` | Obras públicas com filtros |
 | `/indicadores` | Indicadores por categoria |
-| `/app/atendimento` | Cidadão: abrir e acompanhar pedidos |
-| `/app/atendimentos` | Equipe: fila de atendimento |
-| `/transparencia` | Contratos, despesas, receitas |
 | `/noticias` | Notícias municipais |
-| `/login` | Autenticação |
+| `/busca` | Busca em tudo o que o site publica |
+| `/cidadao` | Entrar ou se cadastrar; dentro: pedidos, chat com a prefeitura, impostos, imóveis e dados |
+| `/privacidade` | Aviso de privacidade (cada prefeitura deve revisar o texto) |
+
+**Administração, só para servidores**
+
+| Rota | Página |
+|------|--------|
+| `/administracao` | Login |
+| `/administracao/esqueci-senha` | Trocar a senha de servidor com código por e-mail |
+| `/administracao/painel` | Painel da equipe |
+| `/administracao/atendimentos` | Fila de atendimento |
+| `/administracao/conversas` | Responder o chat dos cidadãos |
+| `/administracao/cidadaos` | Confirmar a identidade de cidadãos ou bloquear contas |
+| `/administracao/site` | Administrador: editar o site da cidade |
+
+O site não tem link para a administração: divulgue o endereço `/administracao` aos servidores.
+
+A conta de cidadão é separada da conta de servidor. A mesma pessoa pode ter as duas com o mesmo e-mail, cada uma
+com a sua senha. O cidadão consulta, abre pedidos e conversa com a prefeitura; não grava nada na administração.
+
+### Assistente do site
+
+O site conversa com o nosso backend, que junta os telefones, serviços, perguntas, agenda, vagas e obras publicados
+e envia a pergunta ao IA Cidadão (`ASSISTENTE_URL`). CPF e CNPJ digitados são retirados antes. Vazio desliga.
+O IA Cidadão aceita 30 perguntas a cada 10 minutos por endereço, e todos os visitantes de uma prefeitura saem pelo
+endereço do servidor dela: aumente esse limite lá antes de publicar.
 
 ---
 
-## Município de Demonstração
+## Ambiente de uma nova prefeitura
 
-**Primavera do Planalto - SP** (fictício)
-- ID no sistema: `11111111-0000-0000-0000-000000000001`
+1. Crie um banco PostgreSQL vazio só para ela.
+2. Copie `backend/.env.example` para `backend/.env` e preencha:
+   - `CIDADE_IBGE`: código IBGE de 7 dígitos da cidade. O backend não inicia sem ele.
+   - `DEMONSTRACAO=false`: retira o aviso de dados fictícios.
+   - `ADMIN_NOME` e `ADMIN_EMAIL`: quem recebe o convite de primeiro administrador.
+   - `APP_BASE_URL`: endereço público do site.
+   - `DB_*`, `MAIL_PASS` e `JWT_SECRET`: exclusivos deste ambiente. Nunca repita a chave JWT de outra prefeitura.
+3. Inicie o backend. Ele cria as tabelas, o cadastro da cidade e envia o convite.
+4. Publique o frontend (`npm run build`) no mesmo endereço, repassando `/api` para o backend.
+5. O administrador cria a senha pelo link do e-mail e preenche o site em **Site da cidade**.
+
+Não rode os scripts de `database/demo` em um ambiente de prefeitura.
 
 ## Tecnologias
 

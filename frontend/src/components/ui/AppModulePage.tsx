@@ -1,9 +1,26 @@
+import { useCidade } from '../../context/CidadeContext'
 import { useState, useEffect, Fragment } from 'react'
 import { X, Clock, CheckCircle, ArrowRight } from 'lucide-react'
-import type { SectorConfig } from '../layout/SectorPage'
+import type { LucideIcon } from 'lucide-react'
+import type { FieldDef } from '../../types'
 import ModuloCrud from './ModuloCrud'
+import ResumoArea from './ResumoArea'
 import { moduloApi } from '../../services/api'
-import { useAuth } from '../../context/AuthContext'
+
+export interface SectorConfig {
+  slug: string
+  title: string
+  subtitle: string
+  description: string
+  icon: LucideIcon
+  stats?: { value: string; label: string; sub?: string }[]
+  features: { icon: LucideIcon; title: string; desc: string; slug?: string; fields?: FieldDef[] }[]
+  dynamicStats?: { label: string; slug: string; unit?: string; sub?: string }[]
+  indicators: string[]
+}
+
+/** Todas as secretarias usam a cor institucional; o ícone e o nome as distinguem. */
+const ACENTO = { cor: 'text-primary-700', fundo: 'bg-primary-50' }
 
 interface Props {
   cfg: SectorConfig
@@ -12,8 +29,7 @@ interface Props {
 type ActiveFeature = SectorConfig['features'][0]
 
 export default function AppModulePage({ cfg }: Props) {
-  const { user } = useAuth()
-  const municipioId = user?.municipioId ?? '11111111-0000-0000-0000-000000000001'
+  const municipioId = useCidade().municipioId
 
   const [aberta, setAberta] = useState<ActiveFeature | null>(null)
   const [crudAberto, setCrudAberto] = useState<ActiveFeature | null>(null)
@@ -48,8 +64,8 @@ export default function AppModulePage({ cfg }: Props) {
         modulo={cfg.slug}
         funcionalidade={crudAberto.slug!}
         titulo={crudAberto.title}
-        accentColor={cfg.accentColor}
-        accentBg={cfg.accentBg}
+        accentColor={ACENTO.cor}
+        accentBg={ACENTO.fundo}
         fields={crudAberto.fields!}
         icon={crudAberto.icon}
         onClose={() => {
@@ -65,38 +81,11 @@ export default function AppModulePage({ cfg }: Props) {
     <div className="space-y-5">
 
       {/* ── Banner com KPIs ── */}
-      <div className="relative overflow-hidden rounded-2xl text-white">
-        {cfg.heroBg && (
-          <div className="absolute inset-0">
-            <img src={cfg.heroBg} alt="" role="presentation" className="w-full h-full object-cover" />
-          </div>
-        )}
-        <div className={`absolute inset-0 ${cfg.heroGradient} ${cfg.heroBg ? 'opacity-80' : ''}`} />
-        <div className="relative z-10 p-6">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/25">
-              <ModIcon size={24} className="text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold leading-tight">{cfg.subtitle}</h1>
-              <p className="text-white/70 text-sm mt-1 leading-relaxed max-w-2xl">{cfg.description}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-            {bannerStats.map(s => (
-              <div key={s.label} className="bg-white/10 rounded-xl p-3.5 border border-white/15">
-                <p className="text-2xl font-extrabold leading-none tracking-tight">{s.value}</p>
-                <p className="text-white/75 text-xs mt-1.5 leading-snug font-medium">{s.label}</p>
-                {s.sub && <p className="text-white/45 text-xs mt-0.5">{s.sub}</p>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ResumoArea icone={ModIcon} titulo={cfg.subtitle} descricao={cfg.description} numeros={bannerStats} />
 
       {/* ── Grid de subfuncionalidades ── */}
       <div>
-        <h2 className="text-sm font-semibold text-slate-700 mb-3">Subfuncionalidades do módulo</h2>
+        <h2 className="text-sm font-semibold text-slate-700 mb-3">Serviços da área</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {cfg.features.map(f => {
             const FIcon = f.icon
@@ -105,18 +94,18 @@ export default function AppModulePage({ cfg }: Props) {
               <button
                 key={f.title}
                 onClick={() => handleFeatureClick(f)}
-                className="text-left bg-white border border-slate-100 rounded-xl p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 group cursor-pointer"
+                className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-primary-600 transition-all duration-150 group cursor-pointer"
               >
-                <div className={`w-10 h-10 rounded-xl ${cfg.accentBg} flex items-center justify-center mb-3 group-hover:scale-105 transition-transform duration-150`}>
-                  <FIcon size={18} className={cfg.accentColor} />
+                <div className={`w-10 h-10 rounded-xl ${ACENTO.fundo} flex items-center justify-center mb-3 `}>
+                  <FIcon size={18} className={ACENTO.cor} />
                 </div>
                 <h3 className="font-semibold text-slate-800 text-sm leading-snug mb-1.5">{f.title}</h3>
                 <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{f.desc}</p>
                 <div className="mt-3 flex items-center gap-1.5">
                   {hasCrud ? (
                     <>
-                      <ArrowRight size={11} className={cfg.accentColor} />
-                      <span className={`text-[11px] ${cfg.accentText} font-medium`}>
+                      <ArrowRight size={11} className={ACENTO.cor} />
+                      <span className={`text-[11px] ${ACENTO.cor} font-medium`}>
                         {f.slug && stats[f.slug] !== undefined
                           ? `${stats[f.slug]} registro${stats[f.slug] !== 1 ? 's' : ''}`
                           : 'Acessar'}
@@ -138,8 +127,8 @@ export default function AppModulePage({ cfg }: Props) {
       {/* ── Indicadores monitorados ── */}
       <div className="card">
         <div className="flex items-center gap-2 mb-4">
-          <div className={`w-6 h-6 rounded-lg ${cfg.accentBg} flex items-center justify-center`}>
-            <CheckCircle size={13} className={cfg.accentColor} />
+          <div className={`w-6 h-6 rounded-lg ${ACENTO.fundo} flex items-center justify-center`}>
+            <CheckCircle size={13} className={ACENTO.cor} />
           </div>
           <h2 className="text-sm font-semibold text-slate-700">Indicadores monitorados</h2>
           <span className="ml-auto text-xs text-slate-400">{cfg.indicators.length} indicadores</span>
@@ -147,7 +136,7 @@ export default function AppModulePage({ cfg }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {cfg.indicators.map(ind => (
             <div key={ind} className="flex items-start gap-2.5">
-              <CheckCircle size={13} className={`${cfg.accentColor} mt-0.5 flex-shrink-0`} />
+              <CheckCircle size={13} className={`${ACENTO.cor} mt-0.5 flex-shrink-0`} />
               <span className="text-sm text-slate-600 leading-snug">{ind}</span>
             </div>
           ))}
@@ -166,8 +155,8 @@ export default function AppModulePage({ cfg }: Props) {
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start justify-between mb-4">
-                <div className={`w-12 h-12 rounded-xl ${cfg.accentBg} flex items-center justify-center flex-shrink-0`}>
-                  <aberta.icon size={22} className={cfg.accentColor} />
+                <div className={`w-12 h-12 rounded-xl ${ACENTO.fundo} flex items-center justify-center flex-shrink-0`}>
+                  <aberta.icon size={22} className={ACENTO.cor} />
                 </div>
                 <button onClick={() => setAberta(null)} className="text-slate-400 hover:text-slate-600 mt-1 transition-colors">
                   <X size={18} />

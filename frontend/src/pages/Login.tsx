@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
-import { Eye, EyeOff, LogIn, CheckCircle, ArrowLeft } from 'lucide-react'
+import { Link, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import cityHeroSvg from '../assets/city-hero.svg'
-import cityLogoIconSvg from '../assets/city-logo-icon.svg'
+import BarraAcessibilidade from '../components/layout/BarraAcessibilidade'
+import Marca from '../components/layout/Marca'
+import { isCidadao } from '../services/perfil'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -11,22 +12,24 @@ export default function Login() {
   const [showSenha, setShowSenha] = useState(false)
   const [loading, setLoading] = useState(false)
   const [searchParams] = useSearchParams()
-  const [error, setError] = useState(
+  const [error, setError] = useState<React.ReactNode>(
     searchParams.get('sessao') === 'expirada' ? 'Sua sessão expirou. Entre novamente.' : ''
   )
   const [emailReady, setEmailReady] = useState(false)
   const [senhaReady, setSenhaReady] = useState(false)
-  const { login } = useAuth()
+  const { login, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  const destino = (location.state as { de?: string } | null)?.de ?? '/administracao/painel'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      await login({ email, senha })
-      navigate((location.state as { de?: string } | null)?.de ?? '/app/dashboard', { replace: true })
+      await login({ email, senha }, 'administracao')
+      navigate(destino, { replace: true })
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number; data?: { codigo?: string } } })?.response?.status
       const codigo = (err as { response?: { data?: { codigo?: string } } })?.response?.data?.codigo
@@ -42,98 +45,20 @@ export default function Login() {
     }
   }
 
+  // Sem isto, quem já entrou veria o formulário de novo
+  if (user && !isCidadao(user.perfil) && !loading) return <Navigate to={destino} replace />
+
   return (
-    <div className="min-h-screen flex">
-
-      {/* ── LEFT PANEL (40%) — blue/dark with city illustration ── */}
-      <div className="hidden lg:flex lg:w-[40%] relative flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
-        {/* Background city image */}
-        <div className="absolute inset-0">
-          <img
-            src={cityHeroSvg}
-            alt=""
-            role="presentation"
-            className="w-full h-full object-cover opacity-60"
-            style={{ objectPosition: 'center bottom' }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-900/80 via-slate-900/70 to-indigo-900/80" />
-        </div>
-
-        {/* Content over image */}
-        <div className="relative z-10 p-8 lg:p-10">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <img src={cityLogoIconSvg} alt="Cidade360" className="w-9 h-9" />
-            <span className="font-bold text-white text-xl tracking-tight">
-              Cidade<span className="text-blue-400">360</span>
-            </span>
-          </Link>
-        </div>
-
-        <div className="relative z-10 p-8 lg:p-10 pb-12">
-          <div className="mb-8">
-            <h2 className="text-2xl lg:text-3xl font-extrabold text-white mb-3 leading-tight">
-              Gestão municipal<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">
-                inteligente e eficiente
-              </span>
-            </h2>
-            <p className="text-blue-200 text-sm leading-relaxed max-w-xs">
-              Acesse o painel de controle do seu município e tome decisões baseadas em dados reais.
-            </p>
-          </div>
-
-          {/* Benefits */}
-          <div className="space-y-3">
-            {[
-              'Dados de todas as secretarias em tempo real',
-              'Indicadores de saúde, educação e segurança',
-              'Relatórios automáticos e transparência total',
-            ].map(b => (
-              <div key={b} className="flex items-start gap-3">
-                <CheckCircle size={16} className="text-emerald-400 flex-shrink-0 mt-0.5" />
-                <span className="text-blue-200 text-sm">{b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── RIGHT PANEL (60%) — white form ── */}
-      <div className="flex-1 lg:w-[60%] flex flex-col bg-white">
-
-        {/* Top bar with back link */}
-        <div className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-slate-100">
-          <Link to="/"
-            className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-blue-700 transition-colors font-medium">
-            <ArrowLeft size={14} />
-            <span>Voltar para o início</span>
-          </Link>
-          <span className="text-sm text-slate-400">
-            Não tem conta?{' '}
-            <Link to="/cadastro" className="text-blue-700 font-semibold hover:underline">
-              Criar agora
-            </Link>
-          </span>
-        </div>
-
-        {/* Form area */}
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-12">
-          <div className="w-full max-w-md">
-
-            {/* Mobile logo (shown only on small screens) */}
-            <div className="lg:hidden flex items-center gap-2 mb-8">
-              <img src={cityLogoIconSvg} alt="Cidade360" className="w-8 h-8" />
-              <span className="font-bold text-slate-900 text-lg">
-                Cidade<span className="text-blue-700">360</span>
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
-              Bem-vindo de volta
+    <div className="min-h-screen flex flex-col bg-bg-page">
+      <BarraAcessibilidade />
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3"><Marca /></div>
+      <main id="conteudo" className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md bg-white border border-slate-200 border-t-4 border-t-primary-700 rounded-lg p-6 sm:p-8">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">
+              Administração
             </h1>
             <p className="text-slate-500 text-sm mb-8">
-              Acesse o painel de gestão do seu município.
+              Acesso restrito aos servidores da prefeitura.
             </p>
 
             {error && (
@@ -147,13 +72,13 @@ export default function Login() {
               {/* Email field */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  E-mail institucional
+                  E-mail
                 </label>
                 <input
                   type="email"
                   required
                   className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-blue-500 focus:ring-3 focus:ring-blue-100 bg-slate-50 focus:bg-white"
-                  placeholder="seu@municipio.gov.br"
+                  placeholder="nome@exemplo.com.br"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   readOnly={!emailReady}
@@ -164,14 +89,7 @@ export default function Login() {
 
               {/* Password field */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-slate-700">
-                    Senha
-                  </label>
-                  <a href="#" className="text-xs text-blue-600 hover:underline font-medium">
-                    Esqueceu a senha?
-                  </a>
-                </div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Senha</label>
                 <div className="relative">
                   <input
                     type={showSenha ? 'text' : 'password'}
@@ -198,7 +116,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 disabled:from-blue-400 disabled:to-blue-400 text-white font-bold px-6 py-3.5 rounded-xl text-sm transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed mt-2"
+                className="w-full flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-bold px-6 py-3.5 rounded-xl text-sm transition-all disabled:cursor-not-allowed mt-2"
               >
                 {loading ? (
                   <>
@@ -211,40 +129,18 @@ export default function Login() {
                 ) : (
                   <>
                     <LogIn size={16} />
-                    Entrar na plataforma
+                    Entrar
                   </>
                 )}
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="flex items-center gap-3 my-6">
-              <div className="flex-1 h-px bg-slate-100" />
-              <span className="text-xs text-slate-400 font-medium">acesso público</span>
-              <div className="flex-1 h-px bg-slate-100" />
-            </div>
-
-            {/* Public access links */}
-            <div className="grid grid-cols-2 gap-3">
-              <Link to="/atendimento"
-                className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">
-                Falar com a prefeitura
-              </Link>
-              <Link to="/app/transparencia"
-                className="text-center text-xs text-blue-700 hover:text-blue-900 font-semibold py-2.5 px-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100">
-                Ver Transparência
-              </Link>
-            </div>
+            <p className="mt-6 text-sm text-slate-600 text-center">
+              <Link className="underline" to="/administracao/esqueci-senha">Esqueci a senha</Link>
+              <span className="block mt-2">É cidadão? <Link className="underline" to="/cidadao">Entre pela área do cidadão</Link>.</span>
+            </p>
           </div>
-        </div>
-
-        {/* Footer note */}
-        <div className="px-6 sm:px-10 py-4 border-t border-slate-100">
-          <p className="text-xs text-slate-400 text-center">
-            © 2026 Primety Inovações Tecnológicas · LGPD Compliant · Dados hospedados no Brasil
-          </p>
-        </div>
-      </div>
+      </main>
     </div>
   )
 }

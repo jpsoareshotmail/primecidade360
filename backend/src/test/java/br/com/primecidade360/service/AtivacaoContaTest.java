@@ -1,6 +1,5 @@
 package br.com.primecidade360.service;
 
-import br.com.primecidade360.dto.CadastroRequest;
 import br.com.primecidade360.dto.UpdateUsuarioRequest;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.Usuario;
@@ -25,8 +24,6 @@ class AtivacaoContaTest {
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final EmailService email = mock(EmailService.class);
 
-    private final CadastroService cadastro = new CadastroService(
-            usuarios, municipios, mock(MunicipioIbgeRepository.class), aceites, encoder, email);
     private final UsuarioService equipe = new UsuarioService(usuarios, municipios, encoder, email, aceites);
 
     private final Municipio cidade = Municipio.builder().id(UUID.randomUUID()).nome("A").estado("SP").build();
@@ -37,46 +34,17 @@ class AtivacaoContaTest {
     @BeforeEach
     void preparar() {
         when(usuarios.findByTokenAtivacao("t")).thenReturn(Optional.of(usuario));
-        when(usuarios.findByEmail("ana@a.gov.br")).thenReturn(Optional.of(usuario));
+        when(usuarios.conta("ana@a.gov.br", false)).thenReturn(Optional.of(usuario));
         when(usuarios.findById(usuario.getId())).thenReturn(Optional.of(usuario));
     }
 
+    /** Conta criada pelo antigo cadastro aberto, que não existe mais. */
     private void cadastroPublico() {
         when(aceites.existsByUsuarioId(usuario.getId())).thenReturn(true);
     }
 
-    private void cidadeJaTemAdministrador() {
-        when(usuarios.existeAdministrador(eq(cidade.getId()), any())).thenReturn(true);
-    }
-
-    @Test
-    void cadastroPublicoNaoCriaAdminEmPrefeituraJaCadastrada() {
-        cidadeJaTemAdministrador();
-        when(municipios.findByNomeIgnoreCaseAndEstadoIgnoreCase(any(), any())).thenReturn(Optional.of(cidade));
-        CadastroRequest req = new CadastroRequest();
-        req.setEmail("intruso@x.com");
-        req.setMunicipio("A");
-        req.setEstado("SP");
-        assertThrows(IllegalStateException.class, () -> cadastro.cadastrar(req));
-        verify(usuarios, never()).save(any());
-    }
-
-    @Test
-    void primeiroCadastroAtivaMasOSegundoNao() {
-        cadastroPublico();
-        cadastro.ativarConta("t");
-        assertTrue(usuario.getAtivo());
-
-        usuario.setAtivo(false);
-        usuario.setTokenAtivacaoExpiracao(LocalDateTime.now().plusHours(1));
-        cidadeJaTemAdministrador();
-        assertThrows(IllegalStateException.class, () -> cadastro.ativarConta("t"));
-        assertFalse(usuario.getAtivo());
-    }
-
     @Test
     void contaDesativadaNaoSeReativa() {
-        cadastroPublico();
         usuario.setAtivo(true);
         when(usuarios.countByMunicipioIdAndPerfilInAndAtivoTrue(any(), any())).thenReturn(2L);
         UpdateUsuarioRequest req = new UpdateUsuarioRequest();
@@ -87,10 +55,9 @@ class AtivacaoContaTest {
         equipe.atualizar(usuario.getId(), req, cidade.getId());
 
         assertNull(usuario.getTokenAtivacao());
-        cadastro.reenviarAtivacao("ana@a.gov.br");
+        equipe.reenviarAtivacao("ana@a.gov.br");
         assertNull(usuario.getTokenAtivacao());
         verifyNoInteractions(email);
-        assertThrows(IllegalArgumentException.class, () -> cadastro.ativarConta("t"));
         assertThrows(IllegalArgumentException.class, () -> equipe.ativarMembro("t", "Senha@123"));
     }
 
@@ -108,24 +75,22 @@ class AtivacaoContaTest {
 
     @Test
     void reenvioVaiParaOEmailCadastradoComOLinkCerto() {
-        cadastro.reenviarAtivacao("ana@a.gov.br");
+        equipe.reenviarAtivacao("ana@a.gov.br");
         verify(email).enviarConviteEquipe(eq("ana@a.gov.br"), any(), any(), any(), contains("/ativar/membro?token="));
+    }
 
+    @Test
+    void cadastroAbertoAntigoNaoViraAdministrador() {
         cadastroPublico();
-        cadastro.reenviarAtivacao("ana@a.gov.br");
-        verify(email).enviarAtivacaoConta(eq("ana@a.gov.br"), any(), any(), any(), contains("/ativar?token="));
+        equipe.reenviarAtivacao("ana@a.gov.br");
+        verifyNoInteractions(email);
+        assertThrows(IllegalArgumentException.class, () -> equipe.ativarMembro("t", "Senha@123"));
+        assertFalse(usuario.getAtivo());
     }
 
     @Test
     void reenvioNaoRevelaSeOEmailExiste() {
-        assertDoesNotThrow(() -> cadastro.reenviarAtivacao("ninguem@x.com"));
+        assertDoesNotThrow(() -> equipe.reenviarAtivacao("ninguem@x.com"));
         verifyNoInteractions(email);
-    }
-
-    @Test
-    void cadaLinkSoAtivaOSeuTipoDeConta() {
-        assertThrows(IllegalArgumentException.class, () -> cadastro.ativarConta("t"));
-        cadastroPublico();
-        assertThrows(IllegalArgumentException.class, () -> equipe.ativarMembro("t", "Senha@123"));
     }
 }

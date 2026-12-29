@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { CheckCircle, XCircle, Loader2, Eye, EyeOff, Check, X } from 'lucide-react'
-import cityLogoIconSvg from '../assets/city-logo-icon.svg'
+import Marca from '../components/layout/Marca'
 
 // ── Password strength ──────────────────────────────────────────
 
@@ -74,13 +74,8 @@ export default function AtivarMembro() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center px-4 py-10">
-      <Link to="/" className="flex items-center gap-2.5 mb-10">
-        <img src={cityLogoIconSvg} alt="Cidade360" className="w-9 h-9" />
-        <span className="font-bold text-slate-900 text-lg">
-          Cidade<span className="text-blue-700">360</span>
-        </span>
-      </Link>
+    <div className="min-h-screen bg-bg-page flex flex-col items-center justify-center px-4 py-10">
+      <div className="mb-10"><Marca /></div>
 
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-10 max-w-md w-full">
 
@@ -91,7 +86,7 @@ export default function AtivarMembro() {
                 <span className="text-2xl">🏛️</span>
               </div>
               <h2 className="text-xl font-bold text-slate-900 mb-1">Crie sua senha</h2>
-              <p className="text-slate-500 text-sm">Defina uma senha forte para ativar seu acesso ao Cidade360.</p>
+              <p className="text-slate-500 text-sm">Defina uma senha forte para ativar seu acesso ao sistema da prefeitura.</p>
             </div>
 
             <div className="space-y-4">
@@ -178,7 +173,7 @@ export default function AtivarMembro() {
               <button
                 onClick={ativar}
                 disabled={!forte || !senhasIguais || !confirmar}
-                className="w-full bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                className="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
               >
                 Ativar minha conta
               </button>
@@ -204,13 +199,13 @@ export default function AtivarMembro() {
                 <CheckCircle size={36} className="text-emerald-600" />
               </div>
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Conta ativada!</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Conta ativada!</h2>
             <p className="text-slate-500 text-sm mb-8">
               Sua senha foi definida. Faça login para acessar o painel do município.
             </p>
             <Link
-              to="/login"
-              className="w-full inline-block bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 hover:-translate-y-0.5 text-center">
+              to="/administracao"
+              className="w-full inline-block bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl transition-all text-center">
               Ir para o login
             </Link>
           </div>
@@ -221,13 +216,13 @@ export default function AtivarMembro() {
             <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle size={36} className="text-blue-600" />
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Conta já ativada</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Conta já ativada</h2>
             <p className="text-slate-500 text-sm mb-8">
               Esta conta já foi ativada. Você pode fazer login normalmente.
             </p>
             <Link
-              to="/login"
-              className="w-full inline-block bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 hover:-translate-y-0.5 text-center">
+              to="/administracao"
+              className="w-full inline-block bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl transition-all text-center">
               Ir para o login
             </Link>
           </div>
@@ -242,7 +237,7 @@ export default function AtivarMembro() {
             <p className="text-slate-500 text-sm mb-8">
               Este link de ativação não é válido ou já foi utilizado. Solicite um novo convite ao administrador do município.
             </p>
-            <Link to="/login" className="text-blue-700 font-semibold hover:underline text-sm">
+            <Link to="/administracao" className="text-blue-700 font-semibold hover:underline text-sm">
               Ir para o login
             </Link>
           </div>
@@ -257,7 +252,7 @@ export default function AtivarMembro() {
             <p className="text-slate-500 text-sm mb-8">
               O link expirou (válido por 72 horas). Solicite um novo convite ao administrador do município.
             </p>
-            <Link to="/login" className="text-blue-700 font-semibold hover:underline text-sm">
+            <Link to="/administracao" className="text-blue-700 font-semibold hover:underline text-sm">
               Ir para o login
             </Link>
           </div>
@@ -279,9 +274,6 @@ export default function AtivarMembro() {
               >
                 Tentar novamente
               </button>
-              <Link to="/contato" className="text-slate-400 hover:underline text-sm">
-                Falar com suporte
-              </Link>
             </div>
           </div>
         )}

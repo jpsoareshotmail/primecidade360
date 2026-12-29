@@ -3,18 +3,13 @@ import {
   AlertTriangle, BarChart3, MapPin, Sun,
 } from 'lucide-react'
 import AppModulePage from '../components/ui/AppModulePage'
-import type { SectorConfig } from '../components/layout/SectorPage'
+import type { SectorConfig } from '../components/ui/AppModulePage'
 
 const cfg: SectorConfig = {
   slug: 'meio-ambiente',
   title: 'Meio Ambiente',
   subtitle: 'Sustentabilidade Ambiental Municipal',
   description: 'Monitore coleta seletiva, qualidade do ar e da água, áreas verdes e recursos hídricos. Cumpra metas ambientais e demonstre compromisso real com o desenvolvimento sustentável.',
-  heroGradient: 'bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-700',
-  heroBg: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1400&q=80',
-  accentColor: 'text-teal-600',
-  accentBg: 'bg-teal-50',
-  accentText: 'text-teal-600',
   icon: Leaf,
   dynamicStats: [
     { label: 'Coletas registradas', slug: 'coleta-seletiva', sub: 'registros' },
@@ -173,7 +168,6 @@ const cfg: SectorConfig = {
     'Número de autos de infração ambiental emitidos',
     'Emissões de GEE (tCO₂eq/ano)',
   ],
-  benefits: [],
 }
 
 export default function MeioAmbienteApp() {

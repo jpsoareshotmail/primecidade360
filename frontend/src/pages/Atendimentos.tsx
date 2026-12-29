@@ -1,3 +1,4 @@
+import { useCidade } from '../context/CidadeContext'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Search, Settings, X } from 'lucide-react'
@@ -184,7 +185,7 @@ function GerenciarSetores({ municipioId, setores, onFechar }: { municipioId: str
 
 export default function Atendimentos() {
   const { user } = useAuth()
-  const municipioId = user?.municipioId ?? ''
+  const municipioId = useCidade().municipioId
   const [filtro, setFiltro] = useState({ tipo: '', situacao: 'PENDENTES', setorId: '', busca: '', page: 0 })
   const [texto, setTexto] = useState('')
   const [aberto, setAberto] = useState<string | null>(null)

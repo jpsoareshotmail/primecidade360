@@ -1,5 +1,6 @@
 package br.com.primecidade360.security;
 
+import br.com.primecidade360.config.CidadeInstalada;
 import br.com.primecidade360.config.CorsConfig;
 import br.com.primecidade360.config.SecurityConfig;
 import br.com.primecidade360.controller.*;
@@ -8,6 +9,7 @@ import br.com.primecidade360.entity.Usuario;
 import br.com.primecidade360.entity.Usuario.Perfil;
 import br.com.primecidade360.repository.UsuarioRepository;
 import br.com.primecidade360.service.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -19,17 +21,22 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
         DashboardController.class, NotificacaoController.class, TransparenciaController.class,
-        AtendimentoController.class, SetorController.class})
-@Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class})
+        AtendimentoController.class, SetorController.class, PortalController.class, ConteudoController.class,
+        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class})
+@Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class,
+        LimiteDeUso.class})
 @TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
         "JWT_SECRET=chave-usada-somente-nos-testes-automatizados-0123456789"})
 class PermissoesHttpTest {
@@ -38,6 +45,7 @@ class PermissoesHttpTest {
     private static final UUID CIDADE_B = UUID.randomUUID();
 
     @Autowired MockMvc mvc;
+    @MockBean CidadeInstalada cidade;
     @MockBean MunicipeService municipeService;
     @MockBean ImpostoEmpresaService impostoEmpresaService;
     @MockBean UsuarioService usuarioService;
@@ -48,9 +56,23 @@ class PermissoesHttpTest {
     @MockBean TransparenciaService transparenciaService;
     @MockBean AtendimentoService atendimentoService;
     @MockBean SetorService setorService;
+    @MockBean PortalService portalService;
+    @MockBean NoticiaService noticiaService;
+    @MockBean PortalItemService portalItemService;
+    @MockBean CidadaoService cidadaoService;
+    @MockBean AuthService authService;
+    @MockBean ChatService chatService;
+    @Autowired RequestMappingHandlerMapping rotas;
+    @MockBean ContaService contaService;
+    @MockBean AssistenteService assistenteService;
+
+    @BeforeEach
+    void ambienteDaCidadeA() {
+        when(cidade.eh(CIDADE_A)).thenReturn(true);
+    }
 
     private static RequestPostProcessor logado(Perfil perfil) {
-        return user(new UsuarioAutenticado(Usuario.builder().email("u@a.gov.br").senhaHash("x").perfil(perfil)
+        return user(new UsuarioAutenticado(Usuario.builder().id(UUID.randomUUID()).email("u@a.gov.br").senhaHash("x").perfil(perfil)
                 .municipio(Municipio.builder().id(CIDADE_A).build()).build()));
     }
 
@@ -119,10 +141,43 @@ class PermissoesHttpTest {
         mvc.perform(delete("/api/v1/setores/" + UUID.randomUUID()).with(logado(Perfil.ADMIN))).andExpect(status().isNoContent());
     }
 
+    @ParameterizedTest
+    @EnumSource(Perfil.class)
+    void soAdministradorEditaOSiteDaCidade(Perfil perfil) throws Exception {
+        var esperado = perfil.isAdminTier() ? status().is2xxSuccessful() : status().isForbidden();
+        mvc.perform(get("/api/v1/conteudo").with(logado(perfil))).andExpect(esperado);
+        mvc.perform(put("/api/v1/conteudo").contentType("application/json").content("{}").with(logado(perfil))).andExpect(esperado);
+        mvc.perform(delete("/api/v1/conteudo/noticias/" + UUID.randomUUID()).with(logado(perfil))).andExpect(esperado);
+        mvc.perform(delete("/api/v1/conteudo/itens/" + UUID.randomUUID()).with(logado(perfil))).andExpect(esperado);
+    }
+
     @Test
-    void visitanteAcessaTransparencia() throws Exception {
-        mvc.perform(get("/api/v1/transparencia/contratos").param("municipioId", CIDADE_B.toString()))
-                .andExpect(status().isOk());
+    void visitanteVeOSiteMasNaoEdita() throws Exception {
+        mvc.perform(get("/api/v1/portal")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/portal/itens")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/conteudo/itens")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/conteudo").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"javascript:alert(1)", "http://x.br", "instagram.com/x"})
+    void linkInseguroNaoEPublicado(String link) throws Exception {
+        mvc.perform(put("/api/v1/conteudo").contentType("application/json").content("{\"instagram\":\"" + link + "\"}")
+                .with(logado(Perfil.ADMIN))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void visitanteSoVeATransparenciaDaCidadeDesteAmbiente() throws Exception {
+        String rota = "/api/v1/transparencia/contratos";
+        mvc.perform(get(rota).param("municipioId", CIDADE_A.toString())).andExpect(status().isOk());
+        mvc.perform(get(rota).param("municipioId", CIDADE_B.toString())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void naoExisteMaisCadastroAberto() throws Exception {
+        for (String rota : new String[]{"/api/v1/auth/cadastro", "/api/v1/contato"}) {
+            mvc.perform(post(rota).contentType("application/json").content("{}")).andExpect(status().is4xxClientError());
+        }
     }
 
     @ParameterizedTest
@@ -145,5 +200,67 @@ class PermissoesHttpTest {
     @EnumSource(value = Perfil.class, names = {"GESTOR", "SERVIDOR", "VEREADOR", "CIDADAO"})
     void somenteAdministradoresGerenciamEquipe(Perfil perfil) throws Exception {
         mvc.perform(get("/api/v1/usuarios").with(logado(perfil))).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Perfil.class)
+    void areaDoCidadaoSoParaCidadao(Perfil perfil) throws Exception {
+        var esperado = perfil == Perfil.CIDADAO ? status().isOk() : status().isForbidden();
+        for (String rota : new String[]{"/api/v1/cidadao", "/api/v1/cidadao/impostos", "/api/v1/cidadao/imoveis", "/api/v1/cidadao/chat"}) {
+            mvc.perform(get(rota).with(logado(perfil))).andExpect(esperado);
+            mvc.perform(get(rota)).andExpect(status().isUnauthorized());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Perfil.class)
+    void contasDeCidadaosNaoAbremParaQuemSoConsulta(Perfil perfil) throws Exception {
+        var esperado = perfil.isSomenteLeitura() ? status().isForbidden() : status().isOk();
+        mvc.perform(get("/api/v1/contas-cidadao").with(logado(perfil))).andExpect(esperado);
+        mvc.perform(post("/api/v1/contas-cidadao/" + UUID.randomUUID() + "/verificacao").with(logado(perfil))).andExpect(esperado);
+        mvc.perform(get("/api/v1/contas-cidadao")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cadastroExigeAceiteETemLimitePorEndereco() throws Exception {
+        String dados = "{\"nome\":\"Ana\",\"cpf\":\"529.982.247-25\",\"dataNascimento\":\"1990-01-01\",\"email\":\"a@a.br\",\"aceite\":%s}";
+        mvc.perform(post("/api/v1/auth/cidadao").contentType("application/json").content(dados.formatted("false")))
+                .andExpect(status().isBadRequest());
+        for (int i = 0; i < 20; i++) {
+            // O visitante inventa o começo do cabeçalho; vale o último endereço, que o servidor web acrescenta
+            mvc.perform(post("/api/v1/auth/cidadao").contentType("application/json").content(dados.formatted("true"))
+                    .header("X-Forwarded-For", "10.0.0." + i + ", 200.1.1.1")).andExpect(status().isAccepted());
+        }
+        mvc.perform(post("/api/v1/auth/cidadao").contentType("application/json").content(dados.formatted("true"))
+                .header("X-Forwarded-For", "10.0.0.99, 200.1.1.1")).andExpect(status().isTooManyRequests());
+        mvc.perform(post("/api/v1/auth/cidadao").contentType("application/json").content(dados.formatted("true"))
+                .header("X-Forwarded-For", "200.1.1.2")).andExpect(status().isAccepted());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Perfil.class)
+    void conversasSoParaQuemAtende(Perfil perfil) throws Exception {
+        mvc.perform(get("/api/v1/conversas/novas").with(logado(perfil)))
+                .andExpect(perfil.isSomenteLeitura() ? status().isForbidden() : status().isOk());
+    }
+
+    /** O cidadão só grava na própria conta, nos pedidos e no chat. Vale para toda rota nova destes controllers. */
+    @Test
+    void cidadaoNaoGravaNadaNaAdministracao() throws Exception {
+        List<String> permitidas = List.of("/api/v1/cidadao", "/api/v1/auth", "/api/v1/assistente", "/api/v1/atendimentos/consulta");
+        int conferidas = 0;
+        for (var rota : rotas.getHandlerMethods().keySet()) {
+            for (var metodo : rota.getMethodsCondition().getMethods()) {
+                for (String caminho : rota.getPatternValues()) {
+                    boolean liberada = permitidas.stream().anyMatch(p -> caminho.equals(p) || caminho.startsWith(p + "/"))
+                            || caminho.equals("/api/v1/atendimentos");
+                    if (metodo.name().equals("GET") || liberada || !caminho.startsWith("/api/")) continue;
+                    String endereco = caminho.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
+                    mvc.perform(request(metodo.asHttpMethod(), endereco).with(logado(Perfil.CIDADAO))).andExpect(status().isForbidden());
+                    conferidas++;
+                }
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(conferidas > 20, "rotas conferidas: " + conferidas);
     }
 }

@@ -52,18 +52,26 @@ public class SecurityConfig {
                 // Auth
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 // Public endpoints
-                .requestMatchers(HttpMethod.POST, "/api/v1/contato").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/atendimentos").permitAll()
                 .requestMatchers("/api/v1/atendimentos/consulta/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/noticias/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/portal", "/api/v1/portal/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/obras/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/indicadores/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/localidades/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/transparencia/**").permitAll()
                 // Perfil do próprio usuário: qualquer autenticado
                 .requestMatchers(HttpMethod.GET, "/api/v1/perfil").authenticated()
                 // Equipe: somente administradores
                 .requestMatchers("/api/v1/usuarios/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
+                // Área do cidadão: só a conta da própria pessoa
+                .requestMatchers("/api/v1/cidadao", "/api/v1/cidadao/**").hasRole(Usuario.Perfil.CIDADAO.name())
+                // Contas de cidadãos: têm CPF, então quem é só de consulta não vê
+                .requestMatchers("/api/v1/contas-cidadao/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
+                .requestMatchers("/api/v1/conversas", "/api/v1/conversas/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
+                // Assistente do site
+                .requestMatchers(HttpMethod.POST, "/api/v1/assistente").permitAll()
+                // Site da cidade: o que é salvo aqui aparece na hora para o público
+                .requestMatchers("/api/v1/conteudo/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
                 // Atendimento: os pedidos têm dados pessoais, então vereador só vê os totais
                 .requestMatchers(HttpMethod.GET, "/api/v1/atendimentos/meus").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/atendimentos/resumo").hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO))

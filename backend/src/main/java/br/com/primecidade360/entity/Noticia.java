@@ -34,6 +34,9 @@ public class Noticia {
     @Column(name = "imagem_url")
     private String imagemUrl;
 
+    @Column(name = "imagem_credito")
+    private String imagemCredito;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean publicado = false;

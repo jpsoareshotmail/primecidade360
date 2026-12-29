@@ -10,5 +10,5 @@ import java.util.UUID;
 @Repository
 public interface NoticiaRepository extends JpaRepository<Noticia, UUID> {
     List<Noticia> findByMunicipioIdAndPublicadoTrueOrderByDataPublicacaoDesc(UUID municipioId);
-    List<Noticia> findByMunicipioIdOrderByDataPublicacaoDesc(UUID municipioId);
+    List<Noticia> findByMunicipioIdOrderByCriadoEmDesc(UUID municipioId);
 }

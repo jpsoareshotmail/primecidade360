@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
   <defs>
     <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+      <stop offset="0%" stop-color="#184e85"/>
+      <stop offset="100%" stop-color="#123f6e"/>
     </linearGradient>
   </defs>
 
@@ -38,9 +38,9 @@
   <rect x="33" y="22" width="4" height="8" rx="0.5" fill="white" opacity="0.9"/>
 
   <!-- Windows (tiny dots) on center tower -->
-  <rect x="20" y="15" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
-  <rect x="22.5" y="15" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
-  <rect x="20" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
-  <rect x="22.5" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#1d4ed8" opacity="0.6"/>
+  <rect x="20" y="15" width="1.5" height="1.5" rx="0.3" fill="#123f6e" opacity="0.6"/>
+  <rect x="22.5" y="15" width="1.5" height="1.5" rx="0.3" fill="#123f6e" opacity="0.6"/>
+  <rect x="20" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#123f6e" opacity="0.6"/>
+  <rect x="22.5" y="18.5" width="1.5" height="1.5" rx="0.3" fill="#123f6e" opacity="0.6"/>
 
 </svg>

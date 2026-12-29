@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { Mail, CheckCircle, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react'
-import cityLogoIconSvg from '../assets/city-logo-icon.svg'
+import Marca from '../components/layout/Marca'
 
 type Estado = 'form' | 'loading' | 'sucesso' | 'erro'
 
@@ -37,13 +37,8 @@ export default function ReenviarAtivacao() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center px-4">
-      <Link to="/" className="flex items-center gap-2.5 mb-10">
-        <img src={cityLogoIconSvg} alt="Cidade360" className="w-9 h-9" />
-        <span className="font-bold text-slate-900 text-lg">
-          Cidade<span className="text-blue-700">360</span>
-        </span>
-      </Link>
+    <div className="min-h-screen bg-bg-page flex flex-col items-center justify-center px-4">
+      <div className="mb-10"><Marca /></div>
 
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-10 max-w-md w-full">
 
@@ -56,15 +51,15 @@ export default function ReenviarAtivacao() {
                 <CheckCircle size={36} className="text-emerald-600" />
               </div>
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Solicitação recebida</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Solicitação recebida</h2>
             <p className="text-slate-500 text-sm mb-8">
               Se houver um cadastro pendente, enviaremos um novo link para{' '}
               <strong className="text-slate-700">{email}</strong>.{' '}
               Verifique sua caixa de entrada e spam.
             </p>
             <Link
-              to="/login"
-              className="w-full inline-block bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 hover:-translate-y-0.5 text-center text-sm">
+              to="/administracao"
+              className="w-full inline-block bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl transition-all text-center text-sm">
               Voltar para o login
             </Link>
           </div>
@@ -109,7 +104,7 @@ export default function ReenviarAtivacao() {
               <button
                 type="submit"
                 disabled={estado === 'loading'}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 disabled:from-blue-400 disabled:to-blue-400 text-white font-bold py-3.5 rounded-xl transition-all shadow-sm text-sm hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed mt-2">
+                className="w-full flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-bold py-3.5 rounded-xl transition-all shadow-sm text-sm disabled:cursor-not-allowed mt-2">
                 {estado === 'loading' ? (
                   <><Loader2 size={15} className="animate-spin" /> Enviando...</>
                 ) : (
@@ -119,7 +114,7 @@ export default function ReenviarAtivacao() {
             </form>
 
             <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-              <Link to="/login" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-blue-700 transition-colors">
+              <Link to="/administracao" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-blue-700 transition-colors">
                 <ArrowLeft size={13} /> Voltar para o login
               </Link>
             </div>

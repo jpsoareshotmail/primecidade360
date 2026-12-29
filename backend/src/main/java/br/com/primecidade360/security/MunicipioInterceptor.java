@@ -28,7 +28,7 @@ public class MunicipioInterceptor implements HandlerInterceptor {
                 } catch (IllegalArgumentException e) {
                     continue; // formato inválido: o próprio controller responde 400
                 }
-                acesso.exigirSeAutenticado(municipioId);
+                acesso.exigirPublico(municipioId);
             }
         }
         return true;

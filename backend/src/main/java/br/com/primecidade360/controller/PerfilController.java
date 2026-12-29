@@ -4,12 +4,12 @@ import br.com.primecidade360.dto.PerfilResponse;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.Usuario;
 import br.com.primecidade360.repository.UsuarioRepository;
+import br.com.primecidade360.security.UsuarioAutenticado;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,8 +22,8 @@ public class PerfilController {
 
     @GetMapping
     @Operation(summary = "Retorna perfil do usuário autenticado")
-    public ResponseEntity<PerfilResponse> getPerfil(@AuthenticationPrincipal UserDetails userDetails) {
-        Usuario usuario = usuarioRepository.findByEmail(userDetails.getUsername())
+    public ResponseEntity<PerfilResponse> getPerfil(@AuthenticationPrincipal UsuarioAutenticado logado) {
+        Usuario usuario = usuarioRepository.findById(logado.getId())
                 .orElseThrow(() -> new IllegalStateException("Usuário não encontrado"));
 
         Municipio m = usuario.getMunicipio();

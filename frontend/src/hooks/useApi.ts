@@ -3,20 +3,14 @@ import {
   dashboardApi,
   indicadorApi,
   obraApi,
-  prefeituraApi,
   transparenciaApi,
   noticiaApi,
 } from '../services/api'
 import { atendimentoApi } from '../services/atendimento'
-import { useAuth } from '../context/AuthContext'
+import { useCidade } from '../context/CidadeContext'
 import type { StatusObra } from '../types'
 
-const DEMO_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
-
-function useMunicipioId() {
-  const { user } = useAuth()
-  return user?.municipioId ?? DEMO_MUNICIPIO_ID
-}
+const useMunicipioId = () => useCidade().municipioId
 
 export function useDashboardSummary() {
   const municipioId = useMunicipioId()
@@ -72,14 +66,6 @@ export function useResumoAtendimentos() {
   return useQuery({
     queryKey: ['atendimentos', 'resumo', municipioId],
     queryFn: () => atendimentoApi.resumo(municipioId),
-  })
-}
-
-export function usePrefeituras(enabled: boolean) {
-  return useQuery({
-    queryKey: ['prefeituras'],
-    queryFn: prefeituraApi.getAll,
-    enabled,
   })
 }
 

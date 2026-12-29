@@ -7,6 +7,7 @@ export type Perfil = 'ADMIN' | 'GESTOR' | 'CIDADAO' | 'VEREADOR'
 export interface LoginRequest {
   email: string
   senha: string
+  cidadao?: boolean
 }
 
 export interface LoginResponse {
@@ -121,12 +122,6 @@ export interface ObraResponse {
   criadoEm: string
 }
 
-export interface Prefeitura {
-  id: string
-  nome: string
-  estado: string
-}
-
 // Transparência
 export interface ContratoResponse {
   id: string
@@ -173,6 +168,7 @@ export interface NoticiaResponse {
   resumo: string
   conteudo: string
   imagemUrl: string | null
+  imagemCredito: string | null
   publicado: boolean
   dataPublicacao: string
   categoria: string

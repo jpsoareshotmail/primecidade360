@@ -3,18 +3,13 @@ import {
   BarChart3, Clock, Users, Shield,
 } from 'lucide-react'
 import AppModulePage from '../components/ui/AppModulePage'
-import type { SectorConfig } from '../components/layout/SectorPage'
+import type { SectorConfig } from '../components/ui/AppModulePage'
 
 const cfg: SectorConfig = {
   slug: 'seguranca',
   title: 'Segurança',
   subtitle: 'Segurança Pública Urbana Inteligente',
   description: 'Gerencie ocorrências, efetivo da guarda municipal, iluminação pública e câmeras de videomonitoramento. Reduza a criminalidade com dados e prevenção baseada em inteligência.',
-  heroGradient: 'bg-gradient-to-br from-orange-600 via-amber-600 to-yellow-600',
-  heroBg: 'https://images.unsplash.com/photo-1570710891163-6d3b5c47248b?auto=format&fit=crop&w=1400&q=80',
-  accentColor: 'text-amber-600',
-  accentBg: 'bg-amber-50',
-  accentText: 'text-amber-600',
   icon: ShieldCheck,
   dynamicStats: [
     { label: 'Ocorrências registradas', slug: 'ocorrencias', sub: 'total' },
@@ -168,7 +163,6 @@ const cfg: SectorConfig = {
     'Percentual de bairros com patrulhamento regular (%)',
     'Número de ocorrências de violência doméstica',
   ],
-  benefits: [],
 }
 
 export default function SegurancaApp() {

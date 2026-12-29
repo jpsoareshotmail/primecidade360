@@ -18,6 +18,7 @@ public class NoticiaResponse {
     private String resumo;
     private String conteudo;
     private String imagemUrl;
+    private String imagemCredito;
     private Boolean publicado;
     private LocalDateTime dataPublicacao;
     private String categoria;

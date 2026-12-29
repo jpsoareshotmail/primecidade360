@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Public Sans', system-ui, sans-serif;
   }
   body {
     @apply bg-bg-page text-slate-800;
@@ -12,6 +12,10 @@
 }
 
 @layer components {
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid theme('colors.ouro');
+    outline-offset: 2px;
+  }
   .btn-primary {
     @apply bg-primary-800 hover:bg-primary-900 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-200;
   }
@@ -19,7 +23,7 @@
     @apply bg-white hover:bg-slate-50 text-slate-700 font-medium px-4 py-2 rounded-lg border border-slate-200 transition-colors duration-200;
   }
   .card {
-    @apply bg-white rounded-xl shadow-card border border-slate-100 p-5;
+    @apply bg-white rounded-xl shadow-card border border-slate-200 p-5;
   }
   .input {
     @apply w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
@@ -48,4 +52,24 @@
 /* Perfis de consulta não veem botões que alteram dados (o backend também bloqueia) */
 .somente-leitura [data-editar] {
   display: none;
+}
+
+/* Alto contraste: fundo preto, texto branco e o que se clica em amarelo */
+.contraste body, .contraste body :not(img, svg, svg *, [vw] *) {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+}
+.contraste body :is(a, button, a *, button *):not(svg, svg *, [vw] *) {
+  color: #ff0 !important;
+}
+.contraste body svg:not([vw] *) {
+  color: #ff0 !important;
+}
+.contraste body :is(input, select, textarea) {
+  border: 1px solid #fff !important;
+}
+.contraste body [role='progressbar'] > * {
+  background-color: #ff0 !important;
 }

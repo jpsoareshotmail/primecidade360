@@ -55,7 +55,7 @@ public class AtendimentoService {
 
     @Transactional
     public AtendimentoResponse abrir(AtendimentoRequest req, List<MultipartFile> arquivos) {
-        acesso.exigirSeAutenticado(req.municipioId());
+        acesso.exigirPublico(req.municipioId());
         Municipio municipio = municipios.findById(req.municipioId())
                 .orElseThrow(() -> new NaoEncontradoException("Município não encontrado"));
         validarIdentificacao(req);
@@ -276,7 +276,7 @@ public class AtendimentoService {
     }
 
     private Atendimento porProtocolo(String protocolo) {
-        return atendimentos.findByProtocolo(protocolo.trim().toUpperCase())
+        return atendimentos.findByProtocolo(protocolo.trim().toUpperCase()).filter(a -> acesso.daCidade(a.getMunicipio()))
                 .orElseThrow(() -> new NaoEncontradoException("Protocolo não encontrado"));
     }
 

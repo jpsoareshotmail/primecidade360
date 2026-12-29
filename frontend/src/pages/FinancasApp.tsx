@@ -1,3 +1,5 @@
+import { useCidade } from '../context/CidadeContext'
+import ResumoArea from '../components/ui/ResumoArea'
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import {
   DollarSign, TrendingUp, BarChart3, FileText, PieChart,
@@ -72,7 +74,6 @@ type ArrecadacaoTab = 'receitas' | 'pendentes' | 'pagos'
 const mensagemErro = (err: unknown, padrao: string) =>
   (err as { response?: { data?: { erro?: string } } })?.response?.data?.erro ?? padrao
 
-const FALLBACK_MUNICIPIO_ID = '11111111-0000-0000-0000-000000000001'
 const CATEGORIAS = ['IPTU', 'ISS', 'ITBI', 'FPM', 'ICMS', 'FUNDEB', 'SUS', 'FNAS', 'CIDE', 'Taxas', 'Outras']
 
 // ── Features config ───────────────────────────────────────────
@@ -253,7 +254,7 @@ function statusBadge(status: string) {
 // ── Component ─────────────────────────────────────────────────
 export default function FinancasApp() {
   const { user } = useAuth()
-  const MID = user?.municipioId ?? FALLBACK_MUNICIPIO_ID
+  const MID = useCidade().municipioId
 
   const [subView, setSubView] = useState<SubView>(null)
   const [crudAberto, setCrudAberto] = useState<Feature | null>(null)
@@ -765,43 +766,21 @@ export default function FinancasApp() {
   return (
     <div className="space-y-5">
       {/* Banner */}
-      <div className="relative overflow-hidden rounded-2xl text-white">
-        <div className="absolute inset-0">
-          <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1400&q=80" alt="" role="presentation" className="w-full h-full object-cover" />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 opacity-80" />
-        <div className="relative z-10 p-6">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/25">
-              <DollarSign size={24} className="text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold leading-tight">Transparência e Gestão Financeira Municipal</h1>
-              <p className="text-white/70 text-sm mt-1 leading-relaxed max-w-2xl">
-                Receitas, despesas, contratos públicos, execução orçamentária e arrecadação de impostos — tudo em tempo real para uma gestão transparente e eficiente.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-            {[
-              { label: 'Receitas registradas', value: String(moduleStats['receitas'] ?? 0), sub: 'lançamentos' },
-              { label: 'Contratos ativos', value: String(moduleStats['contratos-licitacoes'] ?? 0), sub: 'registros' },
-              { label: 'Despesas lançadas', value: String(moduleStats['despesas'] ?? 0), sub: 'registros' },
-              { label: 'Dívida ativa', value: String(moduleStats['divida-ativa'] ?? 0), sub: 'inscrições' },
-            ].map(s => (
-              <div key={s.label} className="bg-white/10 rounded-xl p-3.5 border border-white/15">
-                <p className="text-2xl font-extrabold leading-none tracking-tight">{s.value}</p>
-                <p className="text-white/75 text-xs mt-1.5 leading-snug font-medium">{s.label}</p>
-                <p className="text-white/45 text-xs mt-0.5">{s.sub}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ResumoArea
+        icone={DollarSign}
+        titulo="Transparência e Gestão Financeira Municipal"
+        descricao="Receitas, despesas, contratos públicos, execução orçamentária e arrecadação de impostos — tudo em tempo real para uma gestão transparente e eficiente."
+        numeros={[
+          { label: 'Receitas registradas', value: String(moduleStats['receitas'] ?? 0), sub: 'lançamentos' },
+          { label: 'Contratos ativos', value: String(moduleStats['contratos-licitacoes'] ?? 0), sub: 'registros' },
+          { label: 'Despesas lançadas', value: String(moduleStats['despesas'] ?? 0), sub: 'registros' },
+          { label: 'Dívida ativa', value: String(moduleStats['divida-ativa'] ?? 0), sub: 'inscrições' },
+        ]}
+      />
 
       {/* Feature grid */}
       <div>
-        <h2 className="text-sm font-semibold text-slate-700 mb-3">Subfuncionalidades do módulo</h2>
+        <h2 className="text-sm font-semibold text-slate-700 mb-3">Serviços da área</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {FEATURES.map(f => {
             const FIcon = f.icon
@@ -810,7 +789,7 @@ export default function FinancasApp() {
             const count = moduleStats[f.slug]
             return (
               <button key={f.slug} onClick={() => handleFeatureClick(f as Feature)}
-                className="text-left bg-white border border-slate-100 rounded-xl p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 group cursor-pointer">
+                className="text-left bg-white border border-slate-100 rounded-xl p-4 hover:shadow-md transition-all duration-150 group cursor-pointer">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform duration-150">
                   <FIcon size={18} className="text-emerald-600" />
                 </div>

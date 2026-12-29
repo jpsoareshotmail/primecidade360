@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle, FileText, Info, Inbox, MessageSquareWarning, Plus, Search } from 'lucide-react'
+import { CheckCircle, FileText, Info, MessageSquareWarning, Plus, Search } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import { Aviso, CampoAnexos, Historico, Prazo, StatusAtendimentoBadge } from '../components/ui/AtendimentoPartes'
-import { usePrefeituras } from '../hooks/useApi'
+import { useCidade } from '../context/CidadeContext'
 import { useAuth } from '../context/AuthContext'
 import { isCidadao } from '../services/perfil'
 import { TIPOS, atendimentoApi, dataBr, mensagemDeErro } from '../services/atendimento'
@@ -13,15 +13,11 @@ import type { Atendimento as Pedido, TipoAtendimento } from '../services/atendim
 const ICONES = { PROTOCOLO: FileText, OUVIDORIA: MessageSquareWarning, ESIC: Info }
 const VAZIO = { assunto: '', titulo: '', descricao: '', anonimo: false, nome: '', documento: '', email: '', telefone: '' }
 
-function NovoPedido({ tipoInicial }: { tipoInicial: TipoAtendimento }) {
-  const { user } = useAuth()
-  // Quem tem conta usa a própria cidade; visitante precisa escolher
-  const visitante = !user?.municipioId
-  const prefeituras = usePrefeituras(visitante)
-  const [municipioId, setMunicipioId] = useState(user?.municipioId ?? '')
+export function NovoPedido({ tipoInicial, assuntoInicial, inicio }: { tipoInicial: TipoAtendimento; assuntoInicial: string; inicio?: Partial<typeof VAZIO> }) {
+  const cidade = useCidade()
   const [tipo, setTipo] = useState(tipoInicial)
-  const inicial = { ...VAZIO, ...(user && isCidadao(user.perfil) ? { nome: user.nome, email: user.email } : {}) }
-  const [form, setForm] = useState(inicial)
+  const inicial = { ...VAZIO, ...inicio }
+  const [form, setForm] = useState({ ...inicial, assunto: assuntoInicial })
   const [anexos, setAnexos] = useState<File[]>([])
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -39,7 +35,7 @@ function NovoPedido({ tipoInicial }: { tipoInicial: TipoAtendimento }) {
     setErro('')
     setEnviando(true)
     try {
-      setCriado(await atendimentoApi.abrir({ ...form, municipioId, tipo }, anexos))
+      setCriado(await atendimentoApi.abrir({ ...form, municipioId: cidade.municipioId, tipo }, anexos))
     } catch (err) {
       setErro(mensagemDeErro(err, 'Tente enviar novamente em instantes.'))
     } finally {
@@ -94,25 +90,7 @@ function NovoPedido({ tipoInicial }: { tipoInicial: TipoAtendimento }) {
       </fieldset>
       <p className="text-xs text-slate-600">{TIPOS[tipo].prazo}</p>
 
-      {visitante ? (
-        <div>
-          <label className="label" htmlFor="prefeitura">Prefeitura *</label>
-          <select id="prefeitura" required className="input" value={municipioId} disabled={!prefeituras.data?.length} onChange={e => setMunicipioId(e.target.value)}>
-            <option value="">{prefeituras.isLoading ? 'Carregando prefeituras...' : 'Selecione a cidade'}</option>
-            {prefeituras.data?.map(p => <option key={p.id} value={p.id}>{p.nome} - {p.estado}</option>)}
-          </select>
-          {prefeituras.isError ? (
-            <p role="alert" className="text-xs text-red-600 mt-1">
-              Não foi possível carregar as prefeituras.{' '}
-              <button type="button" onClick={() => prefeituras.refetch()} className="font-semibold underline">Tentar novamente</button>
-            </p>
-          ) : (
-            <p className="text-xs text-slate-500 mt-1">Só aparecem as prefeituras que usam o Cidade360.</p>
-          )}
-        </div>
-      ) : user?.municipioNome && (
-        <p className="text-sm text-slate-600">Prefeitura: <strong>{user.municipioNome}{user.municipioEstado && ` - ${user.municipioEstado}`}</strong></p>
-      )}
+      <p className="text-sm text-slate-600">Prefeitura: <strong>{cidade.nome} - {cidade.estado}</strong></p>
 
       <div>
         <label className="label" htmlFor="assunto">Assunto *</label>
@@ -161,7 +139,7 @@ function NovoPedido({ tipoInicial }: { tipoInicial: TipoAtendimento }) {
       )}
 
       {erro && <Aviso><strong>O pedido não foi registrado.</strong> {erro}</Aviso>}
-      <button type="submit" disabled={enviando || !municipioId} className="btn-primary w-full disabled:opacity-50">
+      <button type="submit" disabled={enviando} className="btn-primary w-full disabled:opacity-50">
         {enviando ? 'Enviando...' : 'Enviar pedido'}
       </button>
     </form>
@@ -220,8 +198,8 @@ function Detalhe({ pedido, codigo, onMudar }: { pedido: Pedido; codigo?: string;
   )
 }
 
-function Acompanhar() {
-  const [protocolo, setProtocolo] = useState('')
+function Acompanhar({ protocoloInicial }: { protocoloInicial: string }) {
+  const [protocolo, setProtocolo] = useState(protocoloInicial)
   const [codigo, setCodigo] = useState('')
   const [pedido, setPedido] = useState<Pedido | null>(null)
   const [erro, setErro] = useState('')
@@ -260,7 +238,7 @@ function Acompanhar() {
   )
 }
 
-function MeusPedidos() {
+export function MeusPedidos() {
   const { user } = useAuth()
   const { data, isLoading, isError } = useQuery({ queryKey: ['atendimentos', 'meus', user?.usuarioId], queryFn: atendimentoApi.meus })
   const [aberto, setAberto] = useState<Pedido | null>(null)
@@ -297,27 +275,28 @@ export default function Atendimento() {
   const [params] = useSearchParams()
   const pedidoTipo = params.get('tipo') ?? ''
   const tipoInicial = pedidoTipo in TIPOS ? (pedidoTipo as TipoAtendimento) : 'PROTOCOLO'
-  const [aba, setAba] = useState<'novo' | 'acompanhar' | 'meus'>('novo')
+  const protocolo = params.get('protocolo') ?? ''
+  const [aba, setAba] = useState<'novo' | 'acompanhar'>(protocolo || params.get('aba') === 'acompanhar' ? 'acompanhar' : 'novo')
+  // Com a conta aberta, o pedido já sai com os dados da pessoa
+  if (isCidadao(user?.perfil) && aba === 'novo') return <Navigate to={`/cidadao/pedidos/novo?${params}`} replace />
   const abas = [
     { id: 'novo' as const, nome: 'Novo pedido', icone: Plus },
     { id: 'acompanhar' as const, nome: 'Acompanhar', icone: Search },
-    ...(isCidadao(user?.perfil) ? [{ id: 'meus' as const, nome: 'Meus pedidos', icone: Inbox }] : []),
   ]
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="flex border-b border-slate-300">
         {abas.map(a => (
           <button key={a.id} onClick={() => setAba(a.id)} aria-pressed={aba === a.id}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              aba === a.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}>
+            className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold border-b-4 -mb-px transition-colors ${
+              aba === a.id ? 'border-primary-700 text-primary-800' : 'border-transparent text-slate-600 hover:text-primary-800'}`}>
             <a.icone size={16} className="hidden sm:block" /> {a.nome}
           </button>
         ))}
       </div>
       <div className="card">
-        {aba === 'novo' && <NovoPedido tipoInicial={tipoInicial} />}
-        {aba === 'acompanhar' && <Acompanhar />}
-        {aba === 'meus' && <MeusPedidos />}
+        {aba === 'novo' && <NovoPedido tipoInicial={tipoInicial} assuntoInicial={TIPOS[tipoInicial].assuntos.find(a => a === params.get('assunto')) ?? ''} />}
+        {aba === 'acompanhar' && <Acompanhar protocoloInicial={protocolo} />}
       </div>
     </div>
   )

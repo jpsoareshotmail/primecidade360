@@ -3,18 +3,13 @@ import {
   ClipboardList, AlertTriangle, BarChart3, Users,
 } from 'lucide-react'
 import AppModulePage from '../components/ui/AppModulePage'
-import type { SectorConfig } from '../components/layout/SectorPage'
+import type { SectorConfig } from '../components/ui/AppModulePage'
 
 const cfg: SectorConfig = {
   slug: 'saude',
   title: 'Saúde',
   subtitle: 'Gestão de Saúde Municipal Inteligente',
   description: 'Monitore UBSs, campanhas de vacinação, leitos, tempo de atendimento e todos os indicadores de saúde do seu município em um único painel — com dados em tempo real.',
-  heroGradient: 'bg-gradient-to-br from-rose-700 via-rose-600 to-pink-700',
-  heroBg: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1400&q=80',
-  accentColor: 'text-rose-600',
-  accentBg: 'bg-rose-50',
-  accentText: 'text-rose-600',
   icon: Heart,
   dynamicStats: [
     { label: 'Campanhas cadastradas', slug: 'campanhas-vacinacao', sub: 'total no sistema' },
@@ -173,7 +168,6 @@ const cfg: SectorConfig = {
     'Percentual de nascidos vivos com baixo peso (%)',
     'Número de agentes comunitários de saúde ativos',
   ],
-  benefits: [],
 }
 
 export default function SaudeApp() {
