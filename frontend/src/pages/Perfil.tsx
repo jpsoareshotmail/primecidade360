@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
-import { User, Mail, Building2, MapPin, Hash, Users, Loader2, AlertCircle } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { KeyRound, User, Mail, Building2, MapPin, Hash, Users, Loader2, AlertCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
+import { contaApi } from '../services/cidadao'
+import { mensagemDeErro } from '../services/atendimento'
+import { Aviso } from '../components/ui/AtendimentoPartes'
+import { CampoSenha, RegrasSenha, senhaForte } from '../components/ui/CampoSenha'
 
 interface PerfilData {
   usuarioId: string
@@ -84,6 +88,8 @@ export default function Perfil() {
         </div>
       </div>
 
+      <TrocarSenha />
+
       {/* Dados do município */}
       {perfil.municipioNome && (
         <div className="card">
@@ -108,6 +114,49 @@ export default function Perfil() {
         </div>
       )}
     </div>
+  )
+}
+
+function TrocarSenha() {
+  const [atual, setAtual] = useState('')
+  const [nova, setNova] = useState('')
+  const [repetida, setRepetida] = useState('')
+  const [erro, setErro] = useState('')
+  const [trocada, setTrocada] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault()
+    setErro('')
+    setTrocada(false)
+    if (nova !== repetida) return setErro('As duas senhas novas estão diferentes. Digite de novo.')
+    setEnviando(true)
+    try {
+      await contaApi.trocarSenha(atual, nova)
+      setAtual('')
+      setNova('')
+      setRepetida('')
+      setTrocada(true)
+    } catch (err) {
+      setErro(mensagemDeErro(err, 'Não foi possível trocar a senha agora. Tente novamente em instantes.'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={salvar} className="card space-y-4">
+      <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+        <KeyRound size={15} className="text-slate-400" /> Trocar senha
+      </h3>
+      {trocada && <p role="status" className="bg-green-50 border border-green-200 text-green-800 text-sm px-4 py-3 rounded-lg">Senha trocada. Use a nova no próximo acesso.</p>}
+      <CampoSenha id="senha-atual" nome="Senha atual" valor={atual} onMudar={setAtual} />
+      <CampoSenha id="senha-nova" nome="Nova senha" valor={nova} onMudar={setNova} nova />
+      <RegrasSenha senha={nova} />
+      <CampoSenha id="senha-repetida" nome="Repetir a nova senha" valor={repetida} onMudar={setRepetida} nova />
+      {erro && <Aviso>{erro}</Aviso>}
+      <button className="btn-primary disabled:opacity-50" disabled={enviando || !atual || !repetida || !senhaForte(nova)}>{enviando ? 'Salvando...' : 'Trocar senha'}</button>
+    </form>
   )
 }
 

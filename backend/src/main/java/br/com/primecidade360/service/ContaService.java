@@ -96,10 +96,7 @@ public class ContaService {
     /** O erro não desfaz a contagem de tentativas. */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public void definirSenha(String endereco, String codigo, String senha, boolean cidadao) {
-        if (!senhaForte(senha)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "A senha deve ter de 8 a 72 caracteres, com letra maiúscula, minúscula, número e símbolo");
-        }
+        exigirSenhaForte(senha);
         Usuario u = usuarios.conta(endereco.trim().toLowerCase(), cidadao).orElseThrow(ContaService::codigoInvalido);
         if (codigos.contarTentativa(u.getId(), MAX_TENTATIVAS, LocalDateTime.now()) == 0) throw codigoInvalido();
         CodigoSenha enviado = codigos.findById(u.getId())
@@ -116,7 +113,27 @@ public class ContaService {
         codigos.delete(enviado);
     }
 
+    /** Quem já está conectado troca a própria senha informando a atual. */
+    @Transactional
+    public void trocarSenha(UUID usuarioId, String atual, String nova) {
+        Usuario u = usuarios.findById(usuarioId).orElseThrow();
+        if (!codificador.matches(atual, u.getSenhaHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A senha atual está incorreta");
+        }
+        exigirSenhaForte(nova);
+        if (nova.equals(atual)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A nova senha deve ser diferente da atual");
+        u.setSenhaHash(codificador.encode(nova));
+        codigos.findById(usuarioId).ifPresent(codigos::delete);
+    }
+
     // ── Apoio ───────────────────────────────────────────────────
+
+    private static void exigirSenhaForte(String senha) {
+        if (!senhaForte(senha)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A senha deve ter de 8 a 72 caracteres, com letra maiúscula, minúscula, número e símbolo");
+        }
+    }
 
     /** Cadastro do site que ainda não confirmou o e-mail. */
     private boolean pendente(Usuario u) {

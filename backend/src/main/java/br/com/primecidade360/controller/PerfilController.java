@@ -4,9 +4,14 @@ import br.com.primecidade360.dto.PerfilResponse;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.Usuario;
 import br.com.primecidade360.repository.UsuarioRepository;
+import br.com.primecidade360.security.LimiteDeUso;
 import br.com.primecidade360.security.UsuarioAutenticado;
+import br.com.primecidade360.service.ContaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +24,20 @@ import org.springframework.web.bind.annotation.*;
 public class PerfilController {
 
     private final UsuarioRepository usuarioRepository;
+    private final ContaService contaService;
+    private final LimiteDeUso limite;
+
+    record TrocaDeSenha(@NotBlank(message = "Senha atual é obrigatória") String atual,
+                        @NotBlank(message = "Nova senha é obrigatória") String nova) {}
+
+    @PutMapping("/senha")
+    @Operation(summary = "Trocar a própria senha")
+    public ResponseEntity<Void> trocarSenha(@Valid @RequestBody TrocaDeSenha dados, HttpServletRequest req,
+                                            @AuthenticationPrincipal UsuarioAutenticado logado) {
+        limite.exigir("trocar-senha:" + logado.getId(), req, 10);
+        contaService.trocarSenha(logado.getId(), dados.atual(), dados.nova());
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping
     @Operation(summary = "Retorna perfil do usuário autenticado")

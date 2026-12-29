@@ -61,6 +61,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/transparencia/**").permitAll()
                 // Perfil do próprio usuário: qualquer autenticado
                 .requestMatchers(HttpMethod.GET, "/api/v1/perfil").authenticated()
+                // A própria senha: toda a equipe, inclusive quem é só de consulta
+                .requestMatchers(HttpMethod.PUT, "/api/v1/perfil/senha").hasAnyRole(perfis(p -> p != Usuario.Perfil.CIDADAO))
                 // Equipe: somente administradores
                 .requestMatchers("/api/v1/usuarios/**").hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
                 // Área do cidadão: só a conta da própria pessoa

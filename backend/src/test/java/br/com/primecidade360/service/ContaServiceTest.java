@@ -203,4 +203,17 @@ class ContaServiceTest {
         for (int i = 0; i < 15; i++) { passouUmMinuto(); service.pedirCodigo("ana@a.br", true); }
         verify(email, times(10)).enviarCodigoSenha(any(), any(), any(), any(), anyInt(), anyBoolean());
     }
+
+    @Test
+    void trocaDeSenhaExigeAAtualEUmaNovaForte() {
+        usuario = Usuario.builder().id(UUID.randomUUID()).email("s@a.gov.br").perfil(Usuario.Perfil.ADMIN).ativo(true).senhaHash("hash:" + SENHA).build();
+        when(codificador.matches(any(), any())).thenAnswer(i -> ("hash:" + i.getArgument(0)).equals(i.getArgument(1)));
+        UUID id = usuario.getId();
+        assertThrows(ResponseStatusException.class, () -> service.trocarSenha(id, "Errada@1", "Nova@1234"));
+        assertThrows(ResponseStatusException.class, () -> service.trocarSenha(id, SENHA, "fraca"));
+        assertThrows(ResponseStatusException.class, () -> service.trocarSenha(id, SENHA, SENHA));
+        assertEquals("hash:" + SENHA, usuario.getSenhaHash());
+        service.trocarSenha(id, SENHA, "Nova@1234");
+        assertEquals("hash:Nova@1234", usuario.getSenhaHash());
+    }
 }

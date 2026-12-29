@@ -17,6 +17,7 @@ export interface ContaVistaPelaPrefeitura {
 export const contaApi = {
   cadastrar: (dados: Cadastro) => api.post('/auth/cidadao', dados),
   pedirCodigo: (email: string, cidadao: boolean) => api.post('/auth/senha/codigo', { email, cidadao }),
+  trocarSenha: (atual: string, nova: string) => api.put('/perfil/senha', { atual, nova }),
   definirSenha: (email: string, codigo: string, senha: string, cidadao: boolean) => api.post('/auth/senha', { email, codigo, senha, cidadao }),
 }
 

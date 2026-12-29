@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { CampoSenha, RegrasSenha, senhaForte } from '../../components/ui/CampoSenha'
 import { Aviso } from '../../components/ui/AtendimentoPartes'
 import { isCidadao } from '../../services/perfil'
 import { contaApi, mascaraCpf } from '../../services/cidadao'
@@ -11,21 +11,6 @@ const LINK = 'text-primary-700 font-semibold underline'
 
 function Quadro({ titulo, children }: { titulo: string; children: ReactNode }) {
   return <div className="card max-w-lg mx-auto space-y-4"><h2 className="text-xl font-bold text-primary-900">{titulo}</h2>{children}</div>
-}
-
-function CampoSenha({ id, nome, valor, onMudar, nova }: { id: string; nome: string; valor: string; onMudar: (v: string) => void; nova?: boolean }) {
-  const [ver, setVer] = useState(false)
-  return (
-    <div>
-      <label className="label" htmlFor={id}>{nome}</label>
-      <div className="relative">
-        <input id={id} required type={ver ? 'text' : 'password'} className="input !py-2.5 !pr-11" value={valor}
-          autoComplete={nova ? 'new-password' : 'current-password'} onChange={e => onMudar(e.target.value)} />
-        <button type="button" aria-label={ver ? 'Esconder a senha' : 'Mostrar a senha'} onClick={() => setVer(v => !v)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">{ver ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-      </div>
-    </div>
-  )
 }
 
 export function EntrarCidadao() {
@@ -90,14 +75,6 @@ export function EntrarCidadao() {
   )
 }
 
-const REGRAS: [string, (s: string) => boolean][] = [
-  ['De 8 a 72 caracteres', s => s.length >= 8 && s.length <= 72],
-  ['Letra maiúscula', s => /[A-Z]/.test(s)],
-  ['Letra minúscula', s => /[a-z]/.test(s)],
-  ['Número', s => /\d/.test(s)],
-  ['Símbolo, como ! ou @', s => /[^A-Za-z0-9]/.test(s)],
-]
-
 /** Digitar o código que chegou por e-mail e escolher a senha, na mesma tela. */
 function CodigoESenha({ email, aviso, servidor = false }: { email: string; aviso: string; servidor?: boolean }) {
   const [codigo, setCodigo] = useState('')
@@ -157,17 +134,11 @@ function CodigoESenha({ email, aviso, servidor = false }: { email: string; aviso
             className="input !py-2.5 !text-2xl font-bold tracking-[0.4em]" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))} />
         </div>
         <CampoSenha id="senha" nome="Nova senha" valor={senha} onMudar={setSenha} nova />
-        <ul className="text-sm grid sm:grid-cols-2 gap-1">
-          {REGRAS.map(([nome, ok]) => (
-            <li key={nome} className={`flex items-center gap-2 ${ok(senha) ? 'text-green-800' : 'text-slate-600'}`}>
-              <Check size={16} className={ok(senha) ? '' : 'invisible'} /> {nome}
-            </li>
-          ))}
-        </ul>
+        <RegrasSenha senha={senha} />
         <CampoSenha id="repetida" nome="Repetir a senha" valor={repetida} onMudar={setRepetida} nova />
         {repetida && !senha.startsWith(repetida) && <p className="text-sm text-red-700">As senhas estão diferentes.</p>}
         {erro && <Aviso>{erro}</Aviso>}
-        <button className="btn-primary w-full !py-2.5 disabled:opacity-50" disabled={enviando || codigo.length < 6 || !repetida || !REGRAS.every(([, ok]) => ok(senha))}>{enviando ? 'Salvando...' : 'Criar senha'}</button>
+        <button className="btn-primary w-full !py-2.5 disabled:opacity-50" disabled={enviando || codigo.length < 6 || !repetida || !senhaForte(senha)}>{enviando ? 'Salvando...' : 'Criar senha'}</button>
       </form>
       <p className="text-sm text-slate-600">
         {reenviado && 'Pedimos outro código. Use sempre o mais recente. '}Não chegou? Veja a caixa de spam ou{' '}

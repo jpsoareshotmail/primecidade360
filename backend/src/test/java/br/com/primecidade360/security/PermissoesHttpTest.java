@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
         DashboardController.class, NotificacaoController.class, TransparenciaController.class,
         AtendimentoController.class, SetorController.class, PortalController.class, ConteudoController.class,
-        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class})
+        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class, PerfilController.class})
 @Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class,
         LimiteDeUso.class})
 @TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
@@ -245,6 +245,14 @@ class PermissoesHttpTest {
     }
 
     /** O cidadão só grava na própria conta, nos pedidos e no chat. Vale para toda rota nova destes controllers. */
+    @ParameterizedTest
+    @EnumSource(value = Perfil.class, names = "CIDADAO", mode = EnumSource.Mode.EXCLUDE)
+    void todaAEquipeTrocaAPropriaSenha(Perfil perfil) throws Exception {
+        mvc.perform(put("/api/v1/perfil/senha").with(logado(perfil)).contentType("application/json")
+                .content("{\"atual\":\"a\",\"nova\":\"b\"}")).andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/perfil/senha").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void cidadaoNaoGravaNadaNaAdministracao() throws Exception {
         List<String> permitidas = List.of("/api/v1/cidadao", "/api/v1/auth", "/api/v1/assistente", "/api/v1/atendimentos/consulta");
