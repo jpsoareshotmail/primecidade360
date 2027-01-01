@@ -12,6 +12,7 @@ import { useItensPortal } from '../hooks/useItensPortal'
 import type { NoticiaResponse } from '../types'
 import type { ItemPortal } from '../services/portal'
 import mapaConstrucoes from '../assets/mapa-construcoes.svg'
+import { semAcento } from '../services/texto'
 
 const ATALHOS = [
   { icone: FileText,             nome: 'Fazer um pedido',     to: '/atendimento?tipo=PROTOCOLO' },
@@ -44,7 +45,6 @@ export const SERVICOS: Record<'Cidadão' | 'Empresas', Servico[]> = {
     { nome: 'Contratos da prefeitura', detalhe: 'Fornecedores, valores e prazos', to: '/transparencia' },
   ],
 }
-export const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const LARGURA = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'
 const TITULO = 'text-2xl font-bold text-primary-900'
 

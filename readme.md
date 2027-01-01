@@ -135,7 +135,7 @@ O frontend precisa do backend e do banco ligados: não há mais modo offline com
 | `/indicadores` | Indicadores por categoria |
 | `/noticias` | Notícias municipais |
 | `/busca` | Busca em tudo o que o site publica |
-| `/mapadoiptu` | Mapa aberto, sem login, com as construções vistas por satélite e a escolha da cidade. Não mostra nada do cadastro |
+| `/mapadoiptu` | Mapa aberto, sem login, com as construções vistas por satélite a busca de endereço e a escolha da cidade. Não mostra nada do cadastro |
 | `/cidadao` | Entrar ou se cadastrar; dentro: pedidos, chat com a prefeitura, impostos, imóveis e dados |
 | `/privacidade` | Aviso de privacidade (cada prefeitura deve revisar o texto) |
 
@@ -172,6 +172,12 @@ Em `/administracao/mapa-iptu` a prefeitura compara a construção vista na image
 python3 database/mapa/gerar_construcoes.py 3528502 94d_buildings.csv.gz construcoes_3528502.tsv.gz
 # na máquina do backend, depois de atualizar o backend
 deploy/carregar-construcoes.sh construcoes_3528502.tsv.gz
+```
+
+A busca de endereço usa a lista de ruas e números do Censo 2022 do IBGE, um arquivo do próprio site. Para criar o de outra cidade, baixe o ZIP do município (endereço no começo do script), rode e publique o site de novo:
+
+```bash
+python3 database/mapa/gerar_enderecos.py 3528502 3528502_MAIRIPORA.zip   # grava frontend/public/enderecos/3528502.json
 ```
 
 O valor do IPTU não é recalculado: depende da planta de valores de cada cidade. Os contornos ficam em GeoJSON na tabela `medicoes_imoveis`, sem PostGIS. Ainda não há tela para importar o mapa de uma prefeitura; a demonstração usa `database/demo/30_mapa_iptu.sql`, com contornos do [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0) e lotes, proprietários e diferenças fictícios. A seção "A cidade mapeada por satélite" aparece no site quando há medições.

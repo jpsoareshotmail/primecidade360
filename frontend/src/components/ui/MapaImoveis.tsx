@@ -3,15 +3,20 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
+import type { Local } from '../../services/enderecos'
 import { CONFIAVEL, GRUPOS, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Grupo, type Limites } from '../../services/medicoes'
 
 const ZOOM_MINIMO = 15
+/** Cada construção aparece separada, com o nome das ruas. */
+const ZOOM_RUAS = 17
 
 /** Escala de um tom só: quanto mais escuro, mais construções. */
 const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
 
 /** Carregado só na tela do mapa, para não pesar no site. */
-export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista }: {
+export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista, local }: {
+  /** Endereço achado na busca. Um objeto novo, mesmo igual, volta o mapa para ele. */
+  local?: Local
   /** Mapa aberto: usa só os dados públicos desta cidade. */
   ibge?: string
   limites: number[]; centro: number[]
@@ -24,6 +29,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
   const camada = useRef<L.LayerGroup>()
   const fundo = useRef<L.LayerGroup>()
   const eu = useRef<L.CircleMarker>()
+  const achado = useRef<L.CircleMarker>()
   const escolher = useRef(onEscolher)
   escolher.current = onEscolher
   const escolherConstrucao = useRef(onConstrucao)
@@ -37,7 +43,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     m.attributionControl.setPrefix(false)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 20, maxNativeZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Construções: <a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a> (CC BY 4.0)',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Construções: <a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a> (CC BY 4.0) · Endereços: IBGE, Censo 2022',
     }).addTo(m)
     fundo.current = L.layerGroup().addTo(m)
     camada.current = L.layerGroup().addTo(m)
@@ -55,10 +61,12 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Ao trocar entre a cidade e o bairro comparado, enquadra o que foi escolhido
+  // Ao abrir ou trocar de cidade, começa no centro, já vendo as construções. O bairro comparado cabe inteiro
   const [sul, oeste, norte, leste] = limites
   useEffect(() => {
-    mapa.current?.fitBounds([[sul, oeste], [norte, leste]], { animate: false })
+    if (cidade && centro.length === 2) mapa.current?.setView([centro[0], centro[1]], ZOOM_RUAS, { animate: false })
+    else mapa.current?.fitBounds([[sul, oeste], [norte, leste]], { animate: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sul, oeste, norte, leste])
 
   const todas = useQuery({ queryKey: ['construcoes', ibge, vista], queryFn: () => ibge ? mapaPublicoApi.construcoes(ibge, vista!) : medicoesApi.construcoes(vista!), enabled: cidade && !!vista, placeholderData: keepPreviousData })
@@ -81,9 +89,9 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     for (const c of vistas.celulas) {
       const nivel = Math.min(DENSIDADE.length - 1, Math.floor(Math.sqrt(c.total / maior) * DENSIDADE.length))
       const quadro = L.latLngBounds([c.latitude, c.longitude], [c.latitude + vistas.passo, c.longitude + vistas.passo])
-      L.rectangle(quadro, { stroke: false, fillColor: DENSIDADE[nivel], fillOpacity: 0.65 })
+      L.rectangle(quadro, { stroke: false, fillColor: DENSIDADE[nivel], fillOpacity: 0.4 })
         .bindTooltip(`${c.total.toLocaleString('pt-BR')} construções · ${areaTotal(c.area)}`)
-        .on('click', () => mapa.current?.fitBounds(quadro, { animate: false })).addTo(grupos)
+        .on('click', () => mapa.current?.setView(quadro.getCenter(), ZOOM_RUAS, { animate: false })).addTo(grupos)
     }
   }, [vistas, construcao])
 
@@ -109,6 +117,18 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alvo?.id])
 
+  useEffect(() => {
+    achado.current?.remove()
+    achado.current = undefined
+    if (!local || !mapa.current) return
+    const ponto: L.LatLngTuple = [local.lat, local.lng]
+    const nome = document.createElement('span')
+    nome.textContent = local.nome
+    achado.current = L.circleMarker(ponto, { radius: 9, color: '#fff', weight: 3, fillColor: '#b91c1c', fillOpacity: 1, interactive: false }).addTo(mapa.current)
+      .bindTooltip(nome, { permanent: true, direction: 'top', offset: [0, -10] })
+    mapa.current.setView(ponto, local.zoom, { animate: false })
+  }, [local])
+
   const ondeEstou = () => {
     setAviso('')
     if (!navigator.geolocation) return setAviso('Este aparelho não informa a localização.')
@@ -125,7 +145,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     <div className="relative isolate h-[45vh] lg:h-full min-h-[18rem] border border-slate-200 rounded-lg overflow-hidden">
       <div ref={caixa} className="absolute inset-0" role="application" aria-label={cidade ? 'Mapa das construções. Os totais estão no painel ao lado.' : 'Mapa dos imóveis. Os mesmos imóveis estão na lista ao lado.'} />
       <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
-        {centro.length === 2 && <button type="button" onClick={() => mapa.current?.setView([centro[0], centro[1]], 15, { animate: false })} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><Home size={16} /> Centro da cidade</button>}
+        {centro.length === 2 && <button type="button" onClick={() => mapa.current?.setView([centro[0], centro[1]], ZOOM_RUAS, { animate: false })} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><Home size={16} /> Centro da cidade</button>}
         <button type="button" onClick={ondeEstou} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><LocateFixed size={16} /> Onde estou</button>
       </div>
       {mensagem && <p role="status" className="absolute bottom-8 left-3 right-3 z-[1000] bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">{mensagem}</p>}

@@ -3,13 +3,15 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowLeft, Camera, Search, X } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import PainelCidade, { Dados } from '../components/ui/PainelCidade'
+import BuscaEndereco from '../components/ui/BuscaEndereco'
 import FotosVistoria from '../components/ui/FotosVistoria'
 import { Aviso } from '../components/ui/AtendimentoPartes'
 import { useAuth } from '../context/AuthContext'
 import { useCidade } from '../context/CidadeContext'
 import { administrador } from '../services/perfil'
 import { dataBr, mensagemDeErro } from '../services/atendimento'
-import { GRUPOS, SITUACOES, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
+import type { Local } from '../services/enderecos'
+import { GRUPOS, SITUACOES, mapaPublicoApi, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -212,6 +214,9 @@ export default function MapaIptu() {
   const [vista, setVista] = useState<ConstrucoesNaVista>()
   const [construcao, setConstrucao] = useState<Construcao>()
   const [alvo, setAlvo] = useState<MedicaoItem>()
+  const [local, setLocal] = useState<Local>()
+  const cidades = useQuery({ queryKey: ['mapa-publico', 'cidades'], queryFn: mapaPublicoApi.cidades })
+  const ibge = cidades.data?.find(c => c.nome === cidade.nome && c.estado === cidade.estado)?.ibge
   const medicoes = useQuery({ queryKey: ['medicoes', 'resumo'], queryFn: medicoesApi.resumo })
   const todas = useQuery({ queryKey: ['construcoes', 'resumo'], queryFn: medicoesApi.cidade })
   const resumo = medicoes.data
@@ -239,17 +244,18 @@ export default function MapaIptu() {
           {temCidade && <button aria-pressed={naCidade} onClick={() => { setVerCidade(true); setGrupo(''); setAlvo(undefined); abrir() }}
             className={`px-3 py-2 rounded-lg border text-sm font-medium ${naCidade ? 'bg-primary-50 border-primary-700 text-primary-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>Cidade toda <strong>{todas.data.total.toLocaleString('pt-BR')}</strong></button>}
           {!!resumo.limites.length && ([['', temCidade ? 'Comparados com o cadastro' : 'Todos', total], ...Object.entries(GRUPOS).map(([g, v]) => [g, v.nome, resumo.totais[g as Grupo] ?? 0])] as [Grupo | '', string, number][]).map(([g, nome, n]) => (
-            <button key={g} aria-pressed={!naCidade && grupo === g} onClick={() => { setVerCidade(false); setGrupo(g); abrir() }}
+            <button key={g} aria-pressed={!naCidade && grupo === g} onClick={() => { setVerCidade(false); setLocal(undefined); setGrupo(g); abrir() }}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium ${!naCidade && grupo === g ? 'bg-primary-50 border-primary-700 text-primary-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
               {g && <Marca grupo={g} />}{nome} <strong>{n}</strong>
             </button>
           ))}
         </div>
+        {naCidade && ibge && <div className="max-w-xl"><BuscaEndereco ibge={ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => setLocal({ ...l })} /></div>}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] items-start">
           <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]">
             <Suspense fallback={<LoadingSpinner size="sm" />}>
               <MapaImoveis limites={naCidade ? todas.data.limites : resumo.limites} centro={todas.data.centro} cidade={naCidade} grupo={grupo} selecionado={id} alvo={alvo} onEscolher={abrir}
-                construcao={construcao?.id} onConstrucao={c => { abrir(); setConstrucao(c) }} onVista={setVista} />
+                construcao={construcao?.id} onConstrucao={c => { abrir(); setConstrucao(c) }} onVista={setVista} local={local} />
             </Suspense>
           </div>
           <div className="min-w-0">
