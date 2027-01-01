@@ -38,14 +38,19 @@ ok "Versão: $(git -C "$REPO" log -1 --format='%h %s')"
 
 info "Compilando"
 cd "$REPO/frontend"
-if ! npm ci --no-audit --no-fund --loglevel=error; then
-  # Algumas versões ou configurações do npm recusam o arquivo de versões: tenta do zero com uma testada
-  info "O npm $(npm -v) deste servidor recusou a instalação. Tentando com o npm 10"
-  rm -rf node_modules
-  npx --yes npm@10.9.11 ci --no-audit --no-fund --loglevel=error || erro "Os pacotes não foram instalados. O que está no ar não mudou"
-fi
 rm -rf dist
-npm run build
+if npm ci --no-audit --no-fund --loglevel=error >/tmp/cidade360-npm.log 2>&1; then
+  npm run build
+else
+  # Há servidores em que o "npm ci" recusa o arquivo de versões sem motivo. Compila em uma pasta limpa, fora do
+  # projeto, com "npm install": usa as mesmas versões e não altera nada que o git acompanha
+  info "O npm ci recusou a instalação (/tmp/cidade360-npm.log). Compilando em uma pasta limpa"
+  LIMPA="$(mktemp -d)"; trap 'rm -rf "$LIMPA"' EXIT
+  tar -C "$REPO/frontend" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$LIMPA" -xf -
+  cd "$LIMPA"
+  npm install --no-audit --no-fund --loglevel=error || erro "Os pacotes não foram instalados. O que está no ar não mudou"
+  npm run build
+fi
 [ -f dist/index.html ] || erro "A compilação não gerou o site. O que está no ar não mudou"
 
 info "Publicando"
