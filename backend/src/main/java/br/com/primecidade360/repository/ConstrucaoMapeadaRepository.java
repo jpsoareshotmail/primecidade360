@@ -1,6 +1,7 @@
 package br.com.primecidade360.repository;
 
 import br.com.primecidade360.entity.ConstrucaoMapeada;
+import br.com.primecidade360.entity.Municipio;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,6 +33,9 @@ public interface ConstrucaoMapeadaRepository extends JpaRepository<ConstrucaoMap
         long getTotal();
         BigDecimal getArea();
     }
+
+    @Query("SELECT m FROM Municipio m WHERE EXISTS (SELECT 1 FROM ConstrucaoMapeada c WHERE c.municipioId = m.id) ORDER BY m.nome, m.estado")
+    List<Municipio> cidades();
 
     String NA_VISTA = " FROM construcoes_mapeadas WHERE municipio_id = :municipioId"
             + " AND latitude BETWEEN :sul AND :norte AND longitude BETWEEN :oeste AND :leste ";

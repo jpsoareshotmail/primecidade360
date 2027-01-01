@@ -7,7 +7,7 @@ const CHAVE_CONTRASTE = 'cidade360_contraste'
 const TAMANHOS = [100, 112.5, 125]
 
 /** Atalho para o conteúdo, contraste e tamanho do texto, presentes em todas as páginas. */
-export default function BarraAcessibilidade({ plataforma }: { plataforma?: boolean }) {
+export default function BarraAcessibilidade({ plataforma, aviso }: { plataforma?: boolean; aviso?: string }) {
   const { demonstracao, nome } = useCidade()
   const [nivel, setNivel] = useState(() => {
     const salvo = Number(localStorage.getItem(CHAVE))
@@ -43,7 +43,7 @@ export default function BarraAcessibilidade({ plataforma }: { plataforma?: boole
       </div>
       {demonstracao && (
         <p className="bg-amber-100 text-amber-950 text-center font-medium px-4 py-1.5">
-          Demonstração com dados fictícios. Este não é o site oficial da Prefeitura de {nome}.
+          {aviso ?? `Demonstração com dados fictícios. Este não é o site oficial da Prefeitura de ${nome}.`}
         </p>
       )}
     </div>

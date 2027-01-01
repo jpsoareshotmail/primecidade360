@@ -135,6 +135,7 @@ O frontend precisa do backend e do banco ligados: não há mais modo offline com
 | `/indicadores` | Indicadores por categoria |
 | `/noticias` | Notícias municipais |
 | `/busca` | Busca em tudo o que o site publica |
+| `/mapadoiptu` | Mapa aberto, sem login, com as construções vistas por satélite e a escolha da cidade. Não mostra nada do cadastro |
 | `/cidadao` | Entrar ou se cadastrar; dentro: pedidos, chat com a prefeitura, impostos, imóveis e dados |
 | `/privacidade` | Aviso de privacidade (cada prefeitura deve revisar o texto) |
 

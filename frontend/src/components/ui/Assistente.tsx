@@ -72,7 +72,7 @@ export default function Assistente() {
   useEffect(() => { if (aberto) campo.current?.focus() }, [aberto])
   useEffect(() => () => pedido.current?.abort(), [])
 
-  if (!cidade.assistente || /^\/(administracao|ativar|cidadao\/chat)/.test(pathname)) return null
+  if (!cidade.assistente || /^\/(administracao|ativar|mapadoiptu|cidadao\/chat)/.test(pathname)) return null
 
   const enviar = async (pergunta: string) => {
     if (!pergunta.trim() || resposta !== null) return

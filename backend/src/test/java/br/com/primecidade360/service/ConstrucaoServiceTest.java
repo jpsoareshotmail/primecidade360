@@ -68,6 +68,17 @@ class ConstrucaoServiceTest {
     }
 
     @Test
+    void mapaAbertoNaoUsaAContaLogada() {
+        UUID outra = UUID.randomUUID();
+        when(municipios.findByCodigoIbge("3528502")).thenReturn(Optional.of(Municipio.builder().id(outra).build()));
+        when(repo.somar(eq(outra), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(soma);
+        service.vistaPublica("3528502", -23.4, -46.7, -23.3, -46.6);
+        verify(repo).naVista(outra, -23.4, -46.7, -23.3, -46.6);
+        verifyNoInteractions(acesso);
+        assertThrows(NaoEncontradoException.class, () -> service.resumoPublico("0000000"));
+    }
+
+    @Test
     void recusaAreaInvalida() {
         assertThrows(ResponseStatusException.class, () -> service.vista(1, 1, 0, 2));
         assertThrows(ResponseStatusException.class, () -> service.vista(Double.NaN, 1, 2, 2));

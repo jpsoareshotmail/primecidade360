@@ -90,6 +90,13 @@ export const medicoesApi = {
   descartar: async (id: string, texto: string) => (await api.post<Medicao>(`${rota(id)}/descarte`, { texto })).data,
 }
 
+/** Mapa aberto em /mapadoiptu. */
+export const mapaPublicoApi = {
+  cidades: async () => (await api.get<{ ibge: string; nome: string; estado: string }[]>('/mapa/cidades')).data,
+  resumo: async (ibge: string) => (await api.get<ResumoCidade>(`/mapa/${ibge}/resumo`)).data,
+  construcoes: async (ibge: string, l: Limites) => (await api.get<ConstrucoesNaVista>(`/mapa/${ibge}/construcoes`, { params: l })).data,
+}
+
 export const avisosImoveisApi = {
   listar: async () => (await api.get<AvisoImovel[]>('/cidadao/avisos-imoveis')).data,
   aceitar: (id: string) => api.post(`/cidadao/avisos-imoveis/${id}/aceite`),

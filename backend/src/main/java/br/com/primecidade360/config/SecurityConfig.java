@@ -59,6 +59,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/obras/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/indicadores/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/transparencia/**").permitAll()
+                // Mapa das construções vistas por satélite: sem nada do cadastro
+                .requestMatchers(HttpMethod.GET, "/api/v1/mapa/**").permitAll()
                 // Perfil do próprio usuário: qualquer autenticado
                 .requestMatchers(HttpMethod.GET, "/api/v1/perfil").authenticated()
                 // A própria senha: toda a equipe, inclusive quem é só de consulta

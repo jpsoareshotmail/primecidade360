@@ -6,7 +6,7 @@ const MARCACAO = '<div vw class="enabled"><div vw-access-button class="active"><
 
 /** Tradução para Libras, com o VLibras do governo federal. Só no site público. */
 export default function Libras() {
-  const visivel = !/^\/(administracao|ativar)/.test(useLocation().pathname)
+  const visivel = !/^\/(administracao|ativar|mapadoiptu)/.test(useLocation().pathname)
   useEffect(() => {
     if (!visivel || document.getElementById('vlibras')) return
     const script = document.createElement('script')

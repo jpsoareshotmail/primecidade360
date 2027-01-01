@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
         DashboardController.class, NotificacaoController.class, TransparenciaController.class,
         AtendimentoController.class, SetorController.class, PortalController.class, ConteudoController.class,
-        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class, PerfilController.class, MedicaoController.class})
+        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class, PerfilController.class, MedicaoController.class, MapaPublicoController.class})
 @Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class,
         LimiteDeUso.class})
 @TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
@@ -262,6 +262,17 @@ class PermissoesHttpTest {
             mvc.perform(post(uma + acao).contentType("application/json").content("{}").with(logado(perfil))).andExpect(admin);
         }
         mvc.perform(get("/api/v1/medicoes/mapa")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mapaAbertoNaoLiberaAsMedicoes() throws Exception {
+        String vista = "?sul=-24&oeste=-47&norte=-23&leste=-46";
+        for (String rota : new String[]{"/cidades", "/3528502/resumo", "/3528502/construcoes" + vista}) {
+            mvc.perform(get("/api/v1/mapa" + rota)).andExpect(status().isOk());
+        }
+        for (String rota : new String[]{"", "/resumo", "/construcoes/resumo", "/construcoes" + vista, "/mapa" + vista}) {
+            mvc.perform(get("/api/v1/medicoes" + rota)).andExpect(status().isUnauthorized());
+        }
     }
 
     /** O cidadão só grava na própria conta, nos pedidos e no chat. Vale para toda rota nova destes controllers. */

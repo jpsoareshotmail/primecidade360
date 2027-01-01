@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
-import { CONFIAVEL, GRUPOS, areaTotal, medicoesApi, type Construcao, type ConstrucoesNaVista, type Grupo, type Limites } from '../../services/medicoes'
+import { CONFIAVEL, GRUPOS, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Grupo, type Limites } from '../../services/medicoes'
 
 const ZOOM_MINIMO = 15
 
@@ -11,7 +11,9 @@ const ZOOM_MINIMO = 15
 const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
 
 /** Carregado só na tela do mapa, para não pesar no site. */
-export default function MapaImoveis({ limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista }: {
+export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista }: {
+  /** Mapa aberto: usa só os dados públicos desta cidade. */
+  ibge?: string
   limites: number[]; centro: number[]
   /** Mostra todas as construções vistas por satélite, além dos imóveis já comparados. */
   cidade: boolean; construcao?: string; onConstrucao: (c: Construcao) => void; onVista: (v?: ConstrucoesNaVista) => void
@@ -59,7 +61,7 @@ export default function MapaImoveis({ limites, centro, cidade, grupo, selecionad
     mapa.current?.fitBounds([[sul, oeste], [norte, leste]], { animate: false })
   }, [sul, oeste, norte, leste])
 
-  const todas = useQuery({ queryKey: ['construcoes', vista], queryFn: () => medicoesApi.construcoes(vista!), enabled: cidade && !!vista, placeholderData: keepPreviousData })
+  const todas = useQuery({ queryKey: ['construcoes', ibge, vista], queryFn: () => ibge ? mapaPublicoApi.construcoes(ibge, vista!) : medicoesApi.construcoes(vista!), enabled: cidade && !!vista, placeholderData: keepPreviousData })
   const vistas = cidade ? todas.data : undefined
   const avisarVista = useRef(onVista)
   avisarVista.current = onVista
@@ -85,7 +87,7 @@ export default function MapaImoveis({ limites, centro, cidade, grupo, selecionad
     }
   }, [vistas, construcao])
 
-  const { data, isError } = useQuery({ queryKey: ['medicoes', 'mapa', vista], queryFn: () => medicoesApi.mapa(vista!), enabled: !!vista && !longe, placeholderData: keepPreviousData })
+  const { data, isError } = useQuery({ queryKey: ['medicoes', 'mapa', vista], queryFn: () => medicoesApi.mapa(vista!), enabled: !ibge && !!vista && !longe, placeholderData: keepPreviousData })
 
   useEffect(() => {
     const grupos = camada.current
@@ -121,7 +123,7 @@ export default function MapaImoveis({ limites, centro, cidade, grupo, selecionad
   const mensagem = aviso || (isError || (cidade && todas.isError) ? 'O mapa não carregou por inteiro. Mova o mapa para tentar de novo.' : longe && !cidade ? 'Aproxime o mapa para ver os imóveis.' : '')
   return (
     <div className="relative isolate h-[45vh] lg:h-full min-h-[18rem] border border-slate-200 rounded-lg overflow-hidden">
-      <div ref={caixa} className="absolute inset-0" role="application" aria-label="Mapa dos imóveis. Os mesmos imóveis estão na lista ao lado." />
+      <div ref={caixa} className="absolute inset-0" role="application" aria-label={cidade ? 'Mapa das construções. Os totais estão no painel ao lado.' : 'Mapa dos imóveis. Os mesmos imóveis estão na lista ao lado.'} />
       <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
         {centro.length === 2 && <button type="button" onClick={() => mapa.current?.setView([centro[0], centro[1]], 15, { animate: false })} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><Home size={16} /> Centro da cidade</button>}
         <button type="button" onClick={ondeEstou} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><LocateFixed size={16} /> Onde estou</button>

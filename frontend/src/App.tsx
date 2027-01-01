@@ -32,6 +32,7 @@ import ContasCidadao from './pages/ContasCidadao'
 import Empresas from './pages/Empresas'
 import Imoveis from './pages/Imoveis'
 import MapaIptu from './pages/MapaIptu'
+import MapaPublico from './pages/MapaPublico'
 import Privacidade from './pages/Privacidade'
 import { CadastroCidadao, EntrarCidadao, PedirCodigo } from './pages/cidadao/Conta'
 import { AreaCidadao, ChatCidadao, DadosCidadao, ImoveisCidadao, ImpostosCidadao, InicioCidadao, NovoPedidoCidadao, PedidosCidadao } from './pages/cidadao/Area'
@@ -59,6 +60,7 @@ export default function App() {
         <Routes>
           {/* Site da prefeitura: aberto a todos; só a área do cidadão pede login */}
           <Route path="/" element={<Inicio />} />
+          <Route path="/mapadoiptu" element={<MapaPublico />} />
           <Route element={<SiteLayout />}>
             <Route path="/atendimento"   element={<Atendimento />} />
             <Route path="/transparencia" element={<Transparencia />} />

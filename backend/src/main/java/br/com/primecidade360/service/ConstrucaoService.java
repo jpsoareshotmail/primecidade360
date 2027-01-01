@@ -1,5 +1,6 @@
 package br.com.primecidade360.service;
 
+import br.com.primecidade360.dto.CidadeMapeadaResponse;
 import br.com.primecidade360.dto.ConstrucoesResumoResponse;
 import br.com.primecidade360.dto.ConstrucoesVistaResponse;
 import br.com.primecidade360.entity.Municipio;
@@ -30,7 +31,34 @@ public class ConstrucaoService {
 
     @Transactional(readOnly = true)
     public ConstrucoesResumoResponse resumo() {
-        UUID cidade = acesso.meuMunicipio();
+        return resumir(acesso.meuMunicipio());
+    }
+
+    // ── Aberto, sem login: os contornos já são públicos ─────────
+
+    @Transactional(readOnly = true)
+    public List<CidadeMapeadaResponse> cidades() {
+        return construcoes.cidades().stream().map(m -> new CidadeMapeadaResponse(m.getCodigoIbge(), m.getNome(), m.getEstado())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ConstrucoesResumoResponse resumoPublico(String ibge) {
+        return resumir(porIbge(ibge));
+    }
+
+    @Transactional(readOnly = true)
+    public ConstrucoesVistaResponse vistaPublica(String ibge, double sul, double oeste, double norte, double leste) {
+        return ver(porIbge(ibge), sul, oeste, norte, leste);
+    }
+
+    // ── Apoio ───────────────────────────────────────────────────
+
+    private UUID porIbge(String ibge) {
+        return municipios.findByCodigoIbge(ibge).map(Municipio::getId)
+                .orElseThrow(() -> new NaoEncontradoException("Cidade não encontrada no mapa"));
+    }
+
+    private ConstrucoesResumoResponse resumir(UUID cidade) {
         var r = construcoes.resumo(cidade);
         List<Double> limites = r.getTotal() == 0 ? List.of() : List.of(r.getSul(), r.getOeste(), r.getNorte(), r.getLeste());
         return new ConstrucoesResumoResponse(r.getTotal(), r.getArea(), r.getConfiaveis(), limites, centro(cidade, limites));
@@ -51,7 +79,10 @@ public class ConstrucaoService {
 
     @Transactional(readOnly = true)
     public ConstrucoesVistaResponse vista(double sul, double oeste, double norte, double leste) {
-        UUID cidade = acesso.meuMunicipio();
+        return ver(acesso.meuMunicipio(), sul, oeste, norte, leste);
+    }
+
+    private ConstrucoesVistaResponse ver(UUID cidade, double sul, double oeste, double norte, double leste) {
         double lado = Math.max(norte - sul, leste - oeste);
         if (!(norte > sul && leste > oeste && lado <= 360)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Área do mapa inválida");

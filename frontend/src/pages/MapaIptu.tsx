@@ -2,13 +2,14 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Camera, Search, X } from 'lucide-react'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import PainelCidade, { Dados } from '../components/ui/PainelCidade'
 import FotosVistoria from '../components/ui/FotosVistoria'
 import { Aviso } from '../components/ui/AtendimentoPartes'
 import { useAuth } from '../context/AuthContext'
 import { useCidade } from '../context/CidadeContext'
 import { administrador } from '../services/perfil'
 import { dataBr, mensagemDeErro } from '../services/atendimento'
-import { CONFIAVEL, GRUPOS, SITUACOES, areaTotal, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem, type ResumoCidade } from '../services/medicoes'
+import { GRUPOS, SITUACOES, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -19,10 +20,6 @@ const ACOES: Record<AcaoMedicao, string> = {
 
 function Marca({ grupo }: { grupo: Grupo }) {
   return <span className="inline-block w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: GRUPOS[grupo].cor }} />
-}
-
-function Dados({ itens }: { itens: [string, ReactNode][] }) {
-  return <dl className="grid grid-cols-2 gap-3 text-sm">{itens.map(([nome, valor]) => <div key={nome} className="min-w-0"><dt className="text-slate-600">{nome}</dt><dd className="font-semibold break-words">{valor}</dd></div>)}</dl>
 }
 
 type Fazer = (acao: () => Promise<Medicao>) => Promise<void>
@@ -203,28 +200,6 @@ function Lista({ grupo, abrir }: { grupo: Grupo | ''; abrir: (m: MedicaoItem) =>
         </div>
       )}
       <p className="text-sm text-slate-600">À direita: área no cadastro e, abaixo, o telhado medido na imagem.</p>
-    </div>
-  )
-}
-
-/** O que o satélite vê na cidade toda, sem comparar com o cadastro. */
-function PainelCidade({ cidade, vista, construcao }: { cidade: ResumoCidade; vista?: ConstrucoesNaVista; construcao?: Construcao }) {
-  return (
-    <div className="space-y-4">
-      {construcao && <div className="card space-y-2">
-        <h2 className="text-lg font-bold text-slate-900">Construção escolhida</h2>
-        <Dados itens={[['Telhado na imagem', metros(construcao.area)], ['Certeza do contorno', `${Math.round(construcao.confianca * 100)}%`]]} />
-        <p className="text-sm text-slate-600">{construcao.confianca < CONFIAVEL ? 'O contorno é incerto: pode ser uma árvore ou sombra. ' : ''}Ainda não foi comparada com o cadastro.</p>
-      </div>}
-      <div className="card space-y-4">
-        <h2 className="text-lg font-bold text-slate-900">Construções vistas por satélite</h2>
-        <Dados itens={[
-          ['Na cidade', cidade.total.toLocaleString('pt-BR')], ['Área de telhado', areaTotal(cidade.area)],
-          ...(vista ? [['Nesta parte do mapa', vista.total.toLocaleString('pt-BR')], ['Área nesta parte', areaTotal(vista.area)]] as [string, ReactNode][] : []),
-        ]} />
-        <p className="text-sm text-slate-700">{vista?.celulas.length ? 'Quanto mais escuro o quadrado, mais construções. Toque nele ou aproxime para ver cada uma.' : 'Toque em uma construção para ver a área. O contorno tracejado é incerto.'}</p>
-        <p className="text-sm text-slate-600">{cidade.confiaveis.toLocaleString('pt-BR')} contornos têm boa certeza. Para achar diferenças de IPTU, falta cruzar com os lotes e o cadastro da prefeitura.</p>
-      </div>
     </div>
   )
 }
