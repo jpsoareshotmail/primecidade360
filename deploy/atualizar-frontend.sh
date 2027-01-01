@@ -30,13 +30,20 @@ command -v node >/dev/null && command -v npm >/dev/null \
 
 if [ -z "${SEM_PULL:-}" ]; then
   info "Baixando a versão mais recente"
+  # Um "npm install" rodado aqui altera este arquivo e trava o pull. Vale sempre o do GitHub
+  git -C "$REPO" checkout -q -- frontend/package-lock.json
   git -C "$REPO" pull --ff-only
 fi
 ok "Versão: $(git -C "$REPO" log -1 --format='%h %s')"
 
 info "Compilando"
 cd "$REPO/frontend"
-npm ci --no-audit --no-fund --loglevel=error
+if ! npm ci --no-audit --no-fund --loglevel=error; then
+  # Algumas versões ou configurações do npm recusam o arquivo de versões: tenta do zero com uma testada
+  info "O npm $(npm -v) deste servidor recusou a instalação. Tentando com o npm 10"
+  rm -rf node_modules
+  npx --yes npm@10.9.11 ci --no-audit --no-fund --loglevel=error || erro "Os pacotes não foram instalados. O que está no ar não mudou"
+fi
 rm -rf dist
 npm run build
 [ -f dist/index.html ] || erro "A compilação não gerou o site. O que está no ar não mudou"

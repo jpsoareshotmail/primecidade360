@@ -2,22 +2,32 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import { LocateFixed } from 'lucide-react'
-import { GRUPOS, medicoesApi, type Grupo, type Limites } from '../../services/medicoes'
+import { Home, LocateFixed } from 'lucide-react'
+import { CONFIAVEL, GRUPOS, areaTotal, medicoesApi, type Construcao, type ConstrucoesNaVista, type Grupo, type Limites } from '../../services/medicoes'
 
 const ZOOM_MINIMO = 15
 
+/** Escala de um tom só: quanto mais escuro, mais construções. */
+const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
+
 /** Carregado só na tela do mapa, para não pesar no site. */
-export default function MapaImoveis({ limites, grupo, selecionado, alvo, onEscolher }: {
-  limites: number[]; grupo: Grupo | ''; selecionado?: string; alvo?: { id: string; latitude: number; longitude: number }; onEscolher: (id: string) => void
+export default function MapaImoveis({ limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista }: {
+  limites: number[]; centro: number[]
+  /** Mostra todas as construções vistas por satélite, além dos imóveis já comparados. */
+  cidade: boolean; construcao?: string; onConstrucao: (c: Construcao) => void; onVista: (v?: ConstrucoesNaVista) => void
+  grupo: Grupo | ''; selecionado?: string; alvo?: { id: string; latitude: number; longitude: number }; onEscolher: (id: string) => void
 }) {
   const caixa = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map>()
   const camada = useRef<L.LayerGroup>()
+  const fundo = useRef<L.LayerGroup>()
   const eu = useRef<L.CircleMarker>()
   const escolher = useRef(onEscolher)
   escolher.current = onEscolher
+  const escolherConstrucao = useRef(onConstrucao)
+  escolherConstrucao.current = onConstrucao
   const [vista, setVista] = useState<Limites | null>(null)
+  const [longe, setLonge] = useState(false)
   const [aviso, setAviso] = useState('')
 
   useEffect(() => {
@@ -27,14 +37,14 @@ export default function MapaImoveis({ limites, grupo, selecionado, alvo, onEscol
       maxZoom: 20, maxNativeZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Construções: <a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a> (CC BY 4.0)',
     }).addTo(m)
+    fundo.current = L.layerGroup().addTo(m)
     camada.current = L.layerGroup().addTo(m)
     const mover = () => {
-      const b = m.getBounds().pad(0.1)
-      setVista(m.getZoom() < ZOOM_MINIMO ? null : { sul: b.getSouth(), oeste: b.getWest(), norte: b.getNorth(), leste: b.getEast() })
+      const b = m.getBounds()
+      setLonge(m.getZoom() < ZOOM_MINIMO)
+      setVista({ sul: b.getSouth(), oeste: b.getWest(), norte: b.getNorth(), leste: b.getEast() })
     }
     m.on('moveend', mover)
-    const [sul, oeste, norte, leste] = limites
-    m.fitBounds([[sul, oeste], [norte, leste]], { animate: false })
     mapa.current = m
     // A tela muda de tamanho ao girar o celular
     const tamanho = new ResizeObserver(() => m.invalidateSize())
@@ -43,13 +53,45 @@ export default function MapaImoveis({ limites, grupo, selecionado, alvo, onEscol
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const { data, isError } = useQuery({ queryKey: ['medicoes', 'mapa', vista], queryFn: () => medicoesApi.mapa(vista!), enabled: !!vista, placeholderData: keepPreviousData })
+  // Ao trocar entre a cidade e o bairro comparado, enquadra o que foi escolhido
+  const [sul, oeste, norte, leste] = limites
+  useEffect(() => {
+    mapa.current?.fitBounds([[sul, oeste], [norte, leste]], { animate: false })
+  }, [sul, oeste, norte, leste])
+
+  const todas = useQuery({ queryKey: ['construcoes', vista], queryFn: () => medicoesApi.construcoes(vista!), enabled: cidade && !!vista, placeholderData: keepPreviousData })
+  const vistas = cidade ? todas.data : undefined
+  const avisarVista = useRef(onVista)
+  avisarVista.current = onVista
+  useEffect(() => { avisarVista.current(vistas) }, [vistas])
+
+  useEffect(() => {
+    const grupos = fundo.current
+    if (!grupos) return
+    grupos.clearLayers()
+    if (!vistas) return
+    for (const c of vistas.construcoes) {
+      const marcada = c.id === construcao
+      L.geoJSON(c.contorno, { style: { color: marcada ? '#081f3a' : '#3571a8', weight: marcada ? 4 : 1, dashArray: c.confianca < CONFIAVEL ? '3 3' : undefined, fillColor: '#5a8fbf', fillOpacity: c.confianca < CONFIAVEL ? 0.2 : 0.55 } })
+        .on('click', () => escolherConstrucao.current(c)).addTo(grupos)
+    }
+    const maior = Math.max(...vistas.celulas.map(c => c.total), 1)
+    for (const c of vistas.celulas) {
+      const nivel = Math.min(DENSIDADE.length - 1, Math.floor(Math.sqrt(c.total / maior) * DENSIDADE.length))
+      const quadro = L.latLngBounds([c.latitude, c.longitude], [c.latitude + vistas.passo, c.longitude + vistas.passo])
+      L.rectangle(quadro, { stroke: false, fillColor: DENSIDADE[nivel], fillOpacity: 0.65 })
+        .bindTooltip(`${c.total.toLocaleString('pt-BR')} construções · ${areaTotal(c.area)}`)
+        .on('click', () => mapa.current?.fitBounds(quadro, { animate: false })).addTo(grupos)
+    }
+  }, [vistas, construcao])
+
+  const { data, isError } = useQuery({ queryKey: ['medicoes', 'mapa', vista], queryFn: () => medicoesApi.mapa(vista!), enabled: !!vista && !longe, placeholderData: keepPreviousData })
 
   useEffect(() => {
     const grupos = camada.current
     if (!grupos) return
     grupos.clearLayers()
-    if (!vista) return
+    if (longe) return
     for (const i of data ?? []) {
       const marcado = i.id === selecionado
       const ativo = !grupo || i.grupo === grupo || marcado
@@ -58,7 +100,7 @@ export default function MapaImoveis({ limites, grupo, selecionado, alvo, onEscol
       if (i.lote) L.geoJSON(i.lote, { style: { color: marcado ? '#081f3a' : cor, weight: marcado ? 4 : 1, fillColor: cor, fillOpacity: marcado ? 0.2 : 0.06 } }).on('click', abrir).addTo(grupos)
       L.geoJSON(i.construcoes, { style: { color: cor, weight: 1, fillColor: cor, fillOpacity: ativo ? 0.6 : 0.15 } }).on('click', abrir).addTo(grupos)
     }
-  }, [data, vista, grupo, selecionado])
+  }, [data, longe, grupo, selecionado])
 
   useEffect(() => {
     if (alvo && mapa.current) mapa.current.setView([alvo.latitude, alvo.longitude], Math.max(mapa.current.getZoom(), 19), { animate: false })
@@ -76,11 +118,14 @@ export default function MapaImoveis({ limites, grupo, selecionado, alvo, onEscol
     }, () => setAviso('Permita o acesso à localização para usar este botão.'), { enableHighAccuracy: true, timeout: 15000 })
   }
 
-  const mensagem = aviso || (isError ? 'Os imóveis não carregaram. Mova o mapa para tentar de novo.' : !vista ? 'Aproxime o mapa para ver os imóveis.' : '')
+  const mensagem = aviso || (isError || (cidade && todas.isError) ? 'O mapa não carregou por inteiro. Mova o mapa para tentar de novo.' : longe && !cidade ? 'Aproxime o mapa para ver os imóveis.' : '')
   return (
     <div className="relative isolate h-[45vh] lg:h-full min-h-[18rem] border border-slate-200 rounded-lg overflow-hidden">
       <div ref={caixa} className="absolute inset-0" role="application" aria-label="Mapa dos imóveis. Os mesmos imóveis estão na lista ao lado." />
-      <button type="button" onClick={ondeEstou} className="btn-secondary !px-3 absolute top-3 right-3 z-[1000] flex items-center gap-2 text-sm shadow-card"><LocateFixed size={16} /> Onde estou</button>
+      <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-2">
+        {centro.length === 2 && <button type="button" onClick={() => mapa.current?.setView([centro[0], centro[1]], 15, { animate: false })} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><Home size={16} /> Centro da cidade</button>}
+        <button type="button" onClick={ondeEstou} className="btn-secondary !px-3 flex items-center gap-2 text-sm shadow-card"><LocateFixed size={16} /> Onde estou</button>
+      </div>
       {mensagem && <p role="status" className="absolute bottom-8 left-3 right-3 z-[1000] bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">{mensagem}</p>}
     </div>
   )

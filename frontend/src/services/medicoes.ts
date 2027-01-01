@@ -21,6 +21,14 @@ export interface AvisoImovel {
   terrenoCadastrado?: number; terrenoApurado?: number; observacao?: string; prazo?: string; podeResponder: boolean
   aceitaEm?: string; contestacao?: string; resposta?: string; fotos: string[]
 }
+/** Construção vista por satélite, ainda não comparada com o cadastro. */
+export interface Construcao { id: string; area: number; confianca: number; contorno: Polygon | MultiPolygon }
+export interface ConstrucoesNaVista {
+  total: number; area: number; construcoes: Construcao[]
+  /** Quando são muitas: totais por quadrado de "passo" graus, pelo canto sudoeste. */
+  celulas: { latitude: number; longitude: number; total: number; area: number }[]; passo: number
+}
+export interface ResumoCidade { total: number; area: number; confiaveis: number; limites: number[]; centro: number[] }
 export interface Vistoria { areaConstruida: string; areaTerreno: string; pavimentos: string; observacao: string; fotos: File[] }
 export interface Limites { sul: number; oeste: number; norte: number; leste: number }
 
@@ -37,6 +45,10 @@ export const SITUACOES: Record<SituacaoMedicao, string> = {
   APLICADA: 'Cadastro atualizado', DESCARTADA: 'Encerrado sem mudança',
 }
 export const metros = (v?: number | null) => v == null ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m²`
+
+export const areaTotal = (v: number) => v < 100000 ? `${Math.round(v).toLocaleString('pt-BR')} m²` : `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km²`
+/** Abaixo disso o contorno pode ser uma árvore ou sombra. */
+export const CONFIAVEL = 0.75
 
 /** A câmera do celular passa de 5 MB; 1.600 pixels bastam para a vistoria. */
 async function reduzir(foto: File): Promise<Blob> {
@@ -58,6 +70,8 @@ const rota = (id: string) => `/medicoes/${id}`
 export const medicoesApi = {
   resumo: async () => (await api.get<{ totais: Partial<Record<Grupo, number>>; limites: number[] }>('/medicoes/resumo')).data,
   mapa: async (l: Limites) => (await api.get<MedicaoNoMapa[]>('/medicoes/mapa', { params: l })).data,
+  cidade: async () => (await api.get<ResumoCidade>('/medicoes/construcoes/resumo')).data,
+  construcoes: async (l: Limites) => (await api.get<ConstrucoesNaVista>('/medicoes/construcoes', { params: l })).data,
   listar: async (grupo: string, busca: string, page: number) =>
     (await api.get<{ content: MedicaoItem[]; totalElements: number; totalPages: number }>('/medicoes', { params: { grupo, busca, page } })).data,
   ver: async (id: string) => (await api.get<Medicao>(rota(id))).data,

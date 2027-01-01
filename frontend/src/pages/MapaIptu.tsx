@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCidade } from '../context/CidadeContext'
 import { administrador } from '../services/perfil'
 import { dataBr, mensagemDeErro } from '../services/atendimento'
-import { GRUPOS, SITUACOES, medicoesApi, metros, type AcaoMedicao, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
+import { CONFIAVEL, GRUPOS, SITUACOES, areaTotal, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem, type ResumoCidade } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -207,14 +207,44 @@ function Lista({ grupo, abrir }: { grupo: Grupo | ''; abrir: (m: MedicaoItem) =>
   )
 }
 
+/** O que o satélite vê na cidade toda, sem comparar com o cadastro. */
+function PainelCidade({ cidade, vista, construcao }: { cidade: ResumoCidade; vista?: ConstrucoesNaVista; construcao?: Construcao }) {
+  return (
+    <div className="space-y-4">
+      {construcao && <div className="card space-y-2">
+        <h2 className="text-lg font-bold text-slate-900">Construção escolhida</h2>
+        <Dados itens={[['Telhado na imagem', metros(construcao.area)], ['Certeza do contorno', `${Math.round(construcao.confianca * 100)}%`]]} />
+        <p className="text-sm text-slate-600">{construcao.confianca < CONFIAVEL ? 'O contorno é incerto: pode ser uma árvore ou sombra. ' : ''}Ainda não foi comparada com o cadastro.</p>
+      </div>}
+      <div className="card space-y-4">
+        <h2 className="text-lg font-bold text-slate-900">Construções vistas por satélite</h2>
+        <Dados itens={[
+          ['Na cidade', cidade.total.toLocaleString('pt-BR')], ['Área de telhado', areaTotal(cidade.area)],
+          ...(vista ? [['Nesta parte do mapa', vista.total.toLocaleString('pt-BR')], ['Área nesta parte', areaTotal(vista.area)]] as [string, ReactNode][] : []),
+        ]} />
+        <p className="text-sm text-slate-700">{vista?.celulas.length ? 'Quanto mais escuro o quadrado, mais construções. Toque nele ou aproxime para ver cada uma.' : 'Toque em uma construção para ver a área. O contorno tracejado é incerto.'}</p>
+        <p className="text-sm text-slate-600">{cidade.confiaveis.toLocaleString('pt-BR')} contornos têm boa certeza. Para achar diferenças de IPTU, falta cruzar com os lotes e o cadastro da prefeitura.</p>
+      </div>
+    </div>
+  )
+}
+
 export default function MapaIptu() {
   const cidade = useCidade()
   const [id, setId] = useState(() => new URLSearchParams(window.location.search).get('imovel') ?? undefined)
   const [grupo, setGrupo] = useState<Grupo | ''>('')
+  const [verCidade, setVerCidade] = useState(!id)
+  const [vista, setVista] = useState<ConstrucoesNaVista>()
+  const [construcao, setConstrucao] = useState<Construcao>()
   const [alvo, setAlvo] = useState<MedicaoItem>()
-  const { data: resumo, isLoading, isError } = useQuery({ queryKey: ['medicoes', 'resumo'], queryFn: medicoesApi.resumo })
+  const medicoes = useQuery({ queryKey: ['medicoes', 'resumo'], queryFn: medicoesApi.resumo })
+  const todas = useQuery({ queryKey: ['construcoes', 'resumo'], queryFn: medicoesApi.cidade })
+  const resumo = medicoes.data
+  const temCidade = !!todas.data?.total
+  const naCidade = temCidade && (verCidade || !resumo?.limites.length)
   // Guarda o imóvel no endereço, para recarregar ou enviar o link. Navegar de verdade recriaria a tela e o mapa.
   const abrir = (novo?: string) => {
+    setConstrucao(undefined)
     setId(novo)
     window.history.replaceState(window.history.state, '', window.location.pathname + (novo ? `?imovel=${novo}` : ''))
   }
@@ -225,15 +255,17 @@ export default function MapaIptu() {
         <h1 className="text-2xl font-bold text-slate-900">Mapa do IPTU</h1>
         <p className="text-slate-600">Compara a construção vista na imagem aérea com o cadastro. O cadastro só muda depois da vistoria e do prazo do proprietário.</p>
       </div>
-      {cidade.demonstracao && <p className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm">Demonstração: o contorno das construções vem do Google. Lotes, inscrições, proprietários e diferenças são fictícios.</p>}
-      {isLoading && <LoadingSpinner size="sm" />}
-      {isError && <Aviso>Não foi possível carregar o mapa. Seu perfil pode não ter acesso a esta tela.</Aviso>}
-      {resumo && !resumo.limites.length && <p className="card text-slate-600">Ainda não há medições para esta cidade.</p>}
-      {resumo && !!resumo.limites.length && <>
+      {cidade.demonstracao && <p className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm">Demonstração: o contorno das construções vem do Google. Nos imóveis comparados, lotes, inscrições, proprietários e diferenças são fictícios.</p>}
+      {(medicoes.isLoading || todas.isLoading) && <LoadingSpinner size="sm" />}
+      {(medicoes.isError || todas.isError) && <Aviso>Não foi possível carregar o mapa. Seu perfil pode não ter acesso a esta tela.</Aviso>}
+      {resumo && todas.data && !resumo.limites.length && !temCidade && <p className="card text-slate-600">Ainda não há medições para esta cidade.</p>}
+      {resumo && todas.data && (temCidade || !!resumo.limites.length) && <>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar imóveis">
-          {([['', 'Todos', total], ...Object.entries(GRUPOS).map(([g, v]) => [g, v.nome, resumo.totais[g as Grupo] ?? 0])] as [Grupo | '', string, number][]).map(([g, nome, n]) => (
-            <button key={g} aria-pressed={grupo === g} onClick={() => { setGrupo(g); abrir() }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium ${grupo === g ? 'bg-primary-50 border-primary-700 text-primary-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+          {temCidade && <button aria-pressed={naCidade} onClick={() => { setVerCidade(true); setGrupo(''); setAlvo(undefined); abrir() }}
+            className={`px-3 py-2 rounded-lg border text-sm font-medium ${naCidade ? 'bg-primary-50 border-primary-700 text-primary-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>Cidade toda <strong>{todas.data.total.toLocaleString('pt-BR')}</strong></button>}
+          {!!resumo.limites.length && ([['', temCidade ? 'Comparados com o cadastro' : 'Todos', total], ...Object.entries(GRUPOS).map(([g, v]) => [g, v.nome, resumo.totais[g as Grupo] ?? 0])] as [Grupo | '', string, number][]).map(([g, nome, n]) => (
+            <button key={g} aria-pressed={!naCidade && grupo === g} onClick={() => { setVerCidade(false); setGrupo(g); abrir() }}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium ${!naCidade && grupo === g ? 'bg-primary-50 border-primary-700 text-primary-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
               {g && <Marca grupo={g} />}{nome} <strong>{n}</strong>
             </button>
           ))}
@@ -241,13 +273,14 @@ export default function MapaIptu() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] items-start">
           <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]">
             <Suspense fallback={<LoadingSpinner size="sm" />}>
-              <MapaImoveis limites={resumo.limites} grupo={grupo} selecionado={id} alvo={alvo} onEscolher={abrir} />
+              <MapaImoveis limites={naCidade ? todas.data.limites : resumo.limites} centro={todas.data.centro} cidade={naCidade} grupo={grupo} selecionado={id} alvo={alvo} onEscolher={abrir}
+                construcao={construcao?.id} onConstrucao={c => { abrir(); setConstrucao(c) }} onVista={setVista} />
             </Suspense>
           </div>
           <div className="min-w-0">
             {id && <Detalhe key={id} id={id} voltar={() => abrir()} />}
             {/* Continua montada: ao voltar, a busca e a página estão como antes */}
-            <div hidden={!!id}><Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} /></div>
+            <div hidden={!!id}>{naCidade ? <PainelCidade cidade={todas.data} vista={vista} construcao={construcao} /> : <Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} />}</div>
           </div>
         </div>
       </>}

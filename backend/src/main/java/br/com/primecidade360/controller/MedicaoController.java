@@ -1,6 +1,7 @@
 package br.com.primecidade360.controller;
 
 import br.com.primecidade360.dto.*;
+import br.com.primecidade360.service.ConstrucaoService;
 import br.com.primecidade360.service.MedicaoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -28,6 +29,7 @@ public class MedicaoController {
     public record Texto(@Size(max = 2000, message = "Use até 2.000 letras") String texto) {}
 
     private final MedicaoService service;
+    private final ConstrucaoService construcoes;
 
     @GetMapping
     public Page<MedicaoItemResponse> listar(@RequestParam(defaultValue = "") String grupo, @RequestParam(defaultValue = "") String busca,
@@ -44,6 +46,18 @@ public class MedicaoController {
     public List<MedicaoMapaResponse> mapa(@RequestParam double sul, @RequestParam double oeste,
                                           @RequestParam double norte, @RequestParam double leste) {
         return service.mapa(sul, oeste, norte, leste);
+    }
+
+    /** A cidade toda, antes de comparar com o cadastro. */
+    @GetMapping("/construcoes/resumo")
+    public ConstrucoesResumoResponse resumoConstrucoes() {
+        return construcoes.resumo();
+    }
+
+    @GetMapping("/construcoes")
+    public ConstrucoesVistaResponse construcoes(@RequestParam double sul, @RequestParam double oeste,
+                                                @RequestParam double norte, @RequestParam double leste) {
+        return construcoes.vista(sul, oeste, norte, leste);
     }
 
     @GetMapping("/{id}")

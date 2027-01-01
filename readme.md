@@ -164,6 +164,15 @@ Em `/administracao/mapa-iptu` a prefeitura compara a construção vista na image
 3. O administrador avisa o proprietário e define o prazo. Quem tem conta confirmada vê o aviso em `/cidadao/imoveis` e recebe um e-mail; os outros precisam ser avisados por outro meio.
 4. O proprietário concorda ou contesta. O cadastro só muda depois do prazo, da concordância ou da resposta à contestação.
 
+"Cidade toda" mostra cada construção vista por satélite, sem comparar com o cadastro. Para carregar uma cidade:
+
+```bash
+# neste computador, com o bloco da cidade baixado do Google Open Buildings
+python3 database/mapa/gerar_construcoes.py 3528502 94d_buildings.csv.gz construcoes_3528502.tsv.gz
+# na máquina do backend, depois de atualizar o backend
+deploy/carregar-construcoes.sh construcoes_3528502.tsv.gz
+```
+
 O valor do IPTU não é recalculado: depende da planta de valores de cada cidade. Os contornos ficam em GeoJSON na tabela `medicoes_imoveis`, sem PostGIS. Ainda não há tela para importar o mapa de uma prefeitura; a demonstração usa `database/demo/30_mapa_iptu.sql`, com contornos do [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0) e lotes, proprietários e diferenças fictícios. A seção "A cidade mapeada por satélite" aparece no site quando há medições.
 
 ### Assistente do site

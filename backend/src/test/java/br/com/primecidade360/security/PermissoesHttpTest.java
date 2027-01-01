@@ -63,6 +63,7 @@ class PermissoesHttpTest {
     @MockBean AuthService authService;
     @MockBean ChatService chatService;
     @MockBean MedicaoService medicaoService;
+    @MockBean ConstrucaoService construcaoService;
     @Autowired RequestMappingHandlerMapping rotas;
     @MockBean ContaService contaService;
     @MockBean AssistenteService assistenteService;
@@ -252,6 +253,7 @@ class PermissoesHttpTest {
         var equipe = perfil.isSomenteLeitura() ? status().isForbidden() : status().isOk();
         mvc.perform(get("/api/v1/medicoes").with(logado(perfil))).andExpect(equipe);
         mvc.perform(get(uma).with(logado(perfil))).andExpect(equipe);
+        mvc.perform(get("/api/v1/medicoes/construcoes/resumo").with(logado(perfil))).andExpect(equipe);
         mvc.perform(multipart(uma + "/vistoria").param("areaConstruida", "10").param("pavimentos", "1").param("observacao", "x")
                 .with(logado(perfil))).andExpect(equipe);
         var admin = perfil.isAdminTier() ? status().isOk() : status().isForbidden();
