@@ -80,6 +80,9 @@ export default function MapaPublico() {
           </div>
         </div>}
       </main>
+      <footer className="bg-white border-t border-slate-200 px-4 sm:px-6 py-2 text-center text-xs text-slate-600">
+        © 2026 <a href="https://www.primety.com.br" target="_blank" rel="noopener" className="underline hover:text-primary-800">Primety Inovações Tecnológicas</a>. Todos os direitos reservados.
+      </footer>
     </div>
   )
 }
