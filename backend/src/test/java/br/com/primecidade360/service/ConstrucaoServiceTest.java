@@ -89,11 +89,11 @@ class ConstrucaoServiceTest {
 
     @Test
     void filtroValeParaOTotalEParaOsQuadrados() {
-        var grandes = new FiltroConstrucoes(1000.0, null, 0.75);
+        var grandes = new FiltroConstrucoes(1000.0, null, 0.75, 2020);
         when(soma.getTotal()).thenReturn(ConstrucaoService.LIMITE + 1L);
         service.vista(-23.5, -46.75, -23.25, -46.5, grandes);
         verify(repo).somar(cidade, -23.5, -46.75, -23.25, -46.5, grandes);
         verify(repo).agrupar(cidade, -23.5, -46.75, -23.25, -46.5, 0.0078125, grandes);
-        assertEquals(new FiltroConstrucoes(0.0, 1e9, 0.0), NENHUM);
+        assertEquals(new FiltroConstrucoes(0.0, 1e9, 0.0, 0), NENHUM);
     }
 }

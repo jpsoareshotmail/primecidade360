@@ -12,7 +12,7 @@ import { useCidade } from '../context/CidadeContext'
 import { administrador } from '../services/perfil'
 import { dataBr, mensagemDeErro } from '../services/atendimento'
 import type { Local } from '../services/enderecos'
-import { GRUPOS, SEM_FILTRO, SITUACOES, mapaPublicoApi, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
+import { GRUPOS, SEM_FILTRO, filtrando, SITUACOES, mapaPublicoApi, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -254,7 +254,7 @@ export default function MapaIptu() {
         </div>
         {naCidade && <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           {ibge && <div className="w-full max-w-xl"><BuscaEndereco ibge={ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => setLocal({ ...l })} /></div>}
-          <FiltrosMapa filtro={filtro} onMudar={f => { setFiltro(f); setConstrucao(undefined) }} />
+          <FiltrosMapa novas={todas.data.novas > 0} filtro={filtro} onMudar={f => { setFiltro(f); setConstrucao(undefined) }} />
         </div>}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] items-start">
           <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]">
@@ -266,7 +266,7 @@ export default function MapaIptu() {
           <div className="min-w-0">
             {id && <Detalhe key={id} id={id} voltar={() => abrir()} />}
             {/* Continua montada: ao voltar, a busca e a página estão como antes */}
-            <div hidden={!!id}>{naCidade ? <PainelCidade cidade={todas.data} vista={vista} construcao={construcao} filtrado={filtro.faixa > 0 || filtro.certas} /> : <Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} />}</div>
+            <div hidden={!!id}>{naCidade ? <PainelCidade cidade={todas.data} vista={vista} construcao={construcao} filtrado={filtrando(filtro)} /> : <Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} />}</div>
           </div>
         </div>
       </>}

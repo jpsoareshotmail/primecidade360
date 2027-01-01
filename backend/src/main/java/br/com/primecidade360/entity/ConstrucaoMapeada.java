@@ -38,6 +38,10 @@ public class ConstrucaoMapeada {
     @Column(nullable = false)
     private BigDecimal confianca;
 
+    /** Ano em que apareceu nas imagens; nulo quando não há indício de que seja nova. */
+    @Column(name = "apareceu_em")
+    private Short apareceuEm;
+
     /** GeoJSON. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false)

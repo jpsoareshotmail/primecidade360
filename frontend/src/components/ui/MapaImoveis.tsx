@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
 import type { Local } from '../../services/enderecos'
-import { CONFIAVEL, GRUPOS, SEM_FILTRO, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Filtro, type Grupo, type Limites } from '../../services/medicoes'
+import { CONFIAVEL, COR_NOVA, GRUPOS, SEM_FILTRO, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Filtro, type Grupo, type Limites } from '../../services/medicoes'
 
 const ZOOM_MINIMO = 15
 /** Cada construção aparece separada, com o nome das ruas. */
@@ -83,14 +83,15 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     if (!vistas) return
     for (const c of vistas.construcoes) {
       const marcada = c.id === construcao
+      const nova = !!c.apareceuEm
       if (longe) {
         // De longe o contorno some; o ponto mostra onde estão as que passaram no filtro
         const meio = L.geoJSON(c.contorno).getBounds().getCenter()
-        L.circleMarker(meio, { radius: marcada ? 7 : 5, color: '#fff', weight: 1, fillColor: marcada ? '#081f3a' : '#184e85', fillOpacity: 0.9 })
+        L.circleMarker(meio, { radius: marcada ? 7 : 5, color: '#fff', weight: 1, fillColor: marcada ? '#081f3a' : nova ? COR_NOVA : '#184e85', fillOpacity: 0.9 })
           .on('click', () => { escolherConstrucao.current(c); mapa.current?.setView(meio, 18, { animate: false }) }).addTo(grupos)
         continue
       }
-      L.geoJSON(c.contorno, { style: { color: marcada ? '#081f3a' : '#3571a8', weight: marcada ? 4 : 1, dashArray: c.confianca < CONFIAVEL ? '3 3' : undefined, fillColor: '#5a8fbf', fillOpacity: c.confianca < CONFIAVEL ? 0.2 : 0.55 } })
+      L.geoJSON(c.contorno, { style: { color: marcada ? '#081f3a' : nova ? COR_NOVA : '#3571a8', weight: marcada ? 4 : 1, dashArray: c.confianca < CONFIAVEL ? '3 3' : undefined, fillColor: nova ? COR_NOVA : '#5a8fbf', fillOpacity: c.confianca < CONFIAVEL ? 0.2 : 0.55 } })
         .on('click', () => escolherConstrucao.current(c)).addTo(grupos)
     }
     const maior = Math.max(...vistas.celulas.map(c => c.total), 1)

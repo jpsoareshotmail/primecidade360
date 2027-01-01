@@ -62,7 +62,7 @@ public class ConstrucaoService {
     private ConstrucoesResumoResponse resumir(UUID cidade) {
         var r = construcoes.resumo(cidade);
         List<Double> limites = r.getTotal() == 0 ? List.of() : List.of(r.getSul(), r.getOeste(), r.getNorte(), r.getLeste());
-        return new ConstrucoesResumoResponse(r.getTotal(), r.getArea(), r.getConfiaveis(), limites, centro(cidade, limites));
+        return new ConstrucoesResumoResponse(r.getTotal(), r.getArea(), r.getConfiaveis(), r.getNovas(), limites, centro(cidade, limites));
     }
 
     /** O do cadastro da cidade; sem ele, o quadrado com mais construções. */
@@ -91,7 +91,7 @@ public class ConstrucaoService {
         var soma = construcoes.somar(cidade, sul, oeste, norte, leste, filtro);
         if (soma.getTotal() <= LIMITE) {
             return new ConstrucoesVistaResponse(soma.getTotal(), soma.getArea(), construcoes.naVista(cidade, sul, oeste, norte, leste, filtro).stream()
-                    .map(c -> new ConstrucoesVistaResponse.Construcao(c.getId(), c.getArea(), c.getConfianca(), c.getContorno())).toList(), List.of(), 0);
+                    .map(c -> new ConstrucoesVistaResponse.Construcao(c.getId(), c.getArea(), c.getConfianca(), c.getApareceuEm(), c.getContorno())).toList(), List.of(), 0);
         }
         // Potência de 2: os quadrados não mudam de lugar quando o mapa é arrastado
         double passo = Math.pow(2, Math.floor(Math.log(lado / 32) / Math.log(2)));

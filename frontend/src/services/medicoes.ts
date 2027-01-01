@@ -22,13 +22,13 @@ export interface AvisoImovel {
   aceitaEm?: string; contestacao?: string; resposta?: string; fotos: string[]
 }
 /** Construção vista por satélite, ainda não comparada com o cadastro. */
-export interface Construcao { id: string; area: number; confianca: number; contorno: Polygon | MultiPolygon }
+export interface Construcao { id: string; area: number; confianca: number; apareceuEm?: number | null; contorno: Polygon | MultiPolygon }
 export interface ConstrucoesNaVista {
   total: number; area: number; construcoes: Construcao[]
   /** Quando são muitas: totais por quadrado de "passo" graus, pelo canto sudoeste. */
   celulas: { latitude: number; longitude: number; total: number; area: number }[]; passo: number
 }
-export interface ResumoCidade { total: number; area: number; confiaveis: number; limites: number[]; centro: number[] }
+export interface ResumoCidade { total: number; area: number; confiaveis: number; novas: number; limites: number[]; centro: number[] }
 export interface Vistoria { areaConstruida: string; areaTerreno: string; pavimentos: string; observacao: string; fotos: File[] }
 export interface Limites { sul: number; oeste: number; norte: number; leste: number }
 
@@ -55,9 +55,13 @@ export const FAIXAS: { nome: string; min?: number; max?: number }[] = [
   { nome: 'Qualquer tamanho' }, { nome: 'Até 50 m²', max: 50 }, { nome: '50 a 100 m²', min: 50, max: 100 }, { nome: '100 a 200 m²', min: 100, max: 200 },
   { nome: '200 a 500 m²', min: 200, max: 500 }, { nome: '500 a 1.000 m²', min: 500, max: 1000 }, { nome: '1.000 m² ou mais', min: 1000 },
 ]
-export interface Filtro { faixa: number; certas: boolean }
-export const SEM_FILTRO: Filtro = { faixa: 0, certas: false }
-const naConsulta = (l: Limites, f: Filtro) => ({ ...l, areaMin: FAIXAS[f.faixa].min, areaMax: FAIXAS[f.faixa].max, certeza: f.certas ? CONFIAVEL : undefined })
+export interface Filtro { faixa: number; certas: boolean; desde: number }
+export const SEM_FILTRO: Filtro = { faixa: 0, certas: false, desde: 0 }
+export const filtrando = (f: Filtro) => f.faixa > 0 || f.certas || f.desde > 0
+/** As imagens comparadas vão de 2016 a 2023; nova é a que não aparecia em 2016 e 2017. */
+export const ANOS_NOVAS = [2018, 2019, 2020, 2021, 2022]
+export const COR_NOVA = '#c2410c'
+const naConsulta = (l: Limites, f: Filtro) => ({ ...l, areaMin: FAIXAS[f.faixa].min, areaMax: FAIXAS[f.faixa].max, certeza: f.certas ? CONFIAVEL : undefined, novasDesde: f.desde || undefined })
 
 /** A câmera do celular passa de 5 MB; 1.600 pixels bastam para a vistoria. */
 async function reduzir(foto: File): Promise<Blob> {

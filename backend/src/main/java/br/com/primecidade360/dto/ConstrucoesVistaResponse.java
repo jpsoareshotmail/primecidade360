@@ -10,5 +10,5 @@ import java.util.UUID;
 /** Construções da parte visível do mapa: uma a uma quando cabem, ou somadas em quadrados de "passo" graus. */
 public record ConstrucoesVistaResponse(long total, BigDecimal area, List<Construcao> construcoes, List<Celula> celulas, double passo) {
 
-    public record Construcao(UUID id, BigDecimal area, BigDecimal confianca, JsonNode contorno) {}
+    public record Construcao(UUID id, BigDecimal area, BigDecimal confianca, Short apareceuEm, JsonNode contorno) {}
 }

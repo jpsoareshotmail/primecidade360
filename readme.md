@@ -170,13 +170,17 @@ Em `/administracao/mapa-iptu` a prefeitura compara a construção vista na image
 ```bash
 # neste computador, com o bloco da cidade baixado do Google Open Buildings
 python3 database/mapa/gerar_construcoes.py 3528502 94d_buildings.csv.gz construcoes_3528502.tsv.gz
+# opcional: marca as construções que apareceram entre 2018 e 2022
+python3 database/mapa/marcar_novas.py construcoes_3528502.tsv.gz novas/construcoes_3528502.tsv.gz
 # na máquina do backend, depois de atualizar o backend
 deploy/carregar-construcoes.sh construcoes_3528502.tsv.gz
 ```
 
 O nome do arquivo diz a cidade. O ambiente de uma prefeitura só aceita a dela; com `DEMONSTRACAO=true`, outras cidades (como Sorocaba, 3552205) entram na escolha de `/mapadoiptu`, só com os contornos públicos. Crie antes a lista de endereços: o mapa abre no bairro Centro dela.
 
-Os filtros por tamanho do telhado e por certeza do contorno valem também para os totais por quadrado.
+Construção nova é a que não aparecia nas imagens de 2016 e 2017 e aparece nas de 2022 e 2023 ([Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), CC BY 4.0). É indício para vistoria: a base não vê ampliações pequenas, e telhados abaixo de 50 m² ficam sem marca.
+
+Os filtros por tamanho do telhado, época e certeza do contorno valem também para os totais por quadrado.
 
 A busca de endereço usa a lista de ruas e números do Censo 2022 do IBGE, um arquivo do próprio site. Para criar o de outra cidade, baixe o ZIP do município (endereço no começo do script), rode e publique o site de novo:
 

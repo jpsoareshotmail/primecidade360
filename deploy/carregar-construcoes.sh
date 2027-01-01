@@ -26,7 +26,7 @@ URL="$(valor DB_URL)"; URL="${URL#jdbc:}"
 PGPASSWORD="$(valor DB_PASSWORD)"; export PGPASSWORD
 banco() { psql "$URL" -U "$(valor DB_USER)" -v ON_ERROR_STOP=1 -qAt "$@"; }
 TABELA="$(banco -c "select to_regclass('public.construcoes_mapeadas')")" || erro "Não consegui entrar no banco"
-[ -n "$TABELA" ] || erro "Atualize o backend antes: a tabela do mapa ainda não existe"
+[ -n "$TABELA" ] && [ "$(banco -c "select count(*) from information_schema.columns where table_name = 'construcoes_mapeadas' and column_name = 'apareceu_em'")" = 1 ] || erro "Atualize o backend antes: falta a versão nova da tabela do mapa"
 [ "$(banco -c "select count(*) from municipios_ibge where cd_mun = '$IBGE'")" = 1 ] || erro "Nenhuma cidade tem o código $IBGE"
 
 # O mapa abre no bairro Centro da lista de endereços; sem ela, no trecho com mais construções
@@ -40,13 +40,14 @@ fi
   echo "begin;"
   echo "insert into municipios (nome, estado, codigo_ibge, populacao, area_km2, latitude, longitude)
         select nm_mun, sigla_uf, cd_mun, populacao, area_km2, $CENTRO from municipios_ibge where cd_mun = '$IBGE' on conflict (codigo_ibge) do nothing;"
-  echo "create temp table entrada (latitude float8, longitude float8, area numeric, confianca numeric, contorno jsonb) on commit drop;"
+  echo "create temp table entrada (latitude float8, longitude float8, area numeric, confianca numeric, contorno jsonb, apareceu_em smallint) on commit drop;"
   echo "copy entrada from stdin;"
-  gunzip -c "$ARQ"
+  # A sexta coluna, o ano das construções novas, só existe depois de marcar_novas.py
+  gunzip -c "$ARQ" | awk 'BEGIN { FS = OFS = "\t" } NF == 5 { $6 = "\\N" } 1'
   echo "\\."
   echo "delete from construcoes_mapeadas where municipio_id = (select id from municipios where codigo_ibge = '$IBGE');"
-  echo "insert into construcoes_mapeadas (municipio_id, latitude, longitude, area, confianca, contorno)
-        select m.id, e.latitude, e.longitude, e.area, e.confianca, e.contorno from entrada e join municipios m on m.codigo_ibge = '$IBGE';"
+  echo "insert into construcoes_mapeadas (municipio_id, latitude, longitude, area, confianca, contorno, apareceu_em)
+        select m.id, e.latitude, e.longitude, e.area, e.confianca, e.contorno, e.apareceu_em from entrada e join municipios m on m.codigo_ibge = '$IBGE';"
   echo "commit;"
   echo "vacuum analyze construcoes_mapeadas;"
 } | banco >/dev/null || erro "Nada foi carregado. O mapa ficou como estava"

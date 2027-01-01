@@ -17,6 +17,7 @@ public interface ConstrucaoMapeadaRepository extends JpaRepository<ConstrucaoMap
         long getTotal();
         BigDecimal getArea();
         long getConfiaveis();
+        long getNovas();
         Double getSul();
         Double getOeste();
         Double getNorte();
@@ -40,10 +41,10 @@ public interface ConstrucaoMapeadaRepository extends JpaRepository<ConstrucaoMap
 
     String NA_VISTA = " FROM construcoes_mapeadas WHERE municipio_id = :municipioId"
             + " AND latitude BETWEEN :sul AND :norte AND longitude BETWEEN :oeste AND :leste"
-            + " AND area >= :#{#filtro.areaMin} AND area < :#{#filtro.areaMax} AND confianca >= :#{#filtro.certeza} ";
+            + " AND area >= :#{#filtro.areaMin} AND area < :#{#filtro.areaMax} AND confianca >= :#{#filtro.certeza} AND COALESCE(apareceu_em, 0) >= :#{#filtro.novasDesde} ";
 
     @Query(value = """
-        SELECT COUNT(*) AS "total", COALESCE(SUM(area), 0) AS "area", COUNT(*) FILTER (WHERE confianca >= 0.75) AS "confiaveis",
+        SELECT COUNT(*) AS "total", COALESCE(SUM(area), 0) AS "area", COUNT(*) FILTER (WHERE confianca >= 0.75) AS "confiaveis", COUNT(apareceu_em) AS "novas",
                MIN(latitude) AS "sul", MIN(longitude) AS "oeste", MAX(latitude) AS "norte", MAX(longitude) AS "leste"
         FROM construcoes_mapeadas WHERE municipio_id = :municipioId
         """, nativeQuery = true)
@@ -55,7 +56,7 @@ public interface ConstrucaoMapeadaRepository extends JpaRepository<ConstrucaoMap
 
     @Query("SELECT c FROM ConstrucaoMapeada c WHERE c.municipioId = :municipioId "
             + "AND c.latitude BETWEEN :sul AND :norte AND c.longitude BETWEEN :oeste AND :leste "
-            + "AND c.area >= :#{#filtro.areaMin} AND c.area < :#{#filtro.areaMax} AND c.confianca >= :#{#filtro.certeza}")
+            + "AND c.area >= :#{#filtro.areaMin} AND c.area < :#{#filtro.areaMax} AND c.confianca >= :#{#filtro.certeza} AND COALESCE(c.apareceuEm, 0) >= :#{#filtro.novasDesde}")
     List<ConstrucaoMapeada> naVista(@Param("municipioId") UUID municipioId, @Param("sul") double sul, @Param("oeste") double oeste,
                                     @Param("norte") double norte, @Param("leste") double leste, @Param("filtro") FiltroConstrucoes filtro);
 
