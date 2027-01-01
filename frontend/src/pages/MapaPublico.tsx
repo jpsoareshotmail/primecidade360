@@ -57,9 +57,9 @@ export default function MapaPublico() {
           <p className="text-slate-600">Todas as construções da cidade vistas por satélite, com a área de cada telhado.</p>
         </div>
         {cidade && <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap gap-4">
-          <div className="w-full lg:w-96"><BuscaEndereco key={cidade.ibge} ibge={cidade.ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => { setConstrucao(undefined); if (l.exato) setFiltro(SEM_FILTRO); setLocal({ ...l }) }} /></div>
           <div className="w-full sm:w-72 flex-shrink-0"><EscolhaCidade cidades={todas} cidade={cidade}
             onEscolher={c => { setConstrucao(undefined); setVista(undefined); setLocal(undefined); setFiltro(SEM_FILTRO); setParametros({ cidade: c.ibge }, { replace: true }) }} /></div>
+          <div className="w-full lg:w-96"><BuscaEndereco key={cidade.ibge} ibge={cidade.ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => { setConstrucao(undefined); if (l.exato) setFiltro(SEM_FILTRO); setLocal({ ...l }) }} /></div>
         </div>}
       </header>
       <main id="conteudo" className="flex-1 min-h-0 p-4 sm:p-6">
