@@ -3,6 +3,8 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
+import type { MultiPolygon, Polygon } from 'geojson'
+import { ZOOM_NA_HORA, construcoesNaHora } from '../../services/mapaBrasil'
 import type { Local } from '../../services/enderecos'
 import { CONFIAVEL, COR_NOVA, GRUPOS, SEM_FILTRO, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Filtro, type Grupo, type Limites } from '../../services/medicoes'
 
@@ -13,8 +15,17 @@ const ZOOM_RUAS = 17
 /** Escala de um tom só: quanto mais escuro, mais construções. */
 const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
 
+/** O Leaflet pode deixar uma pintura agendada para depois de o mapa fechar, e ela falharia sem a tela. */
+const Tela = L.Canvas.extend({
+  _redraw(this: { _ctx?: unknown }) {
+    if (this._ctx) (L.Canvas.prototype as unknown as { _redraw: () => void })._redraw.call(this)
+  },
+}) as unknown as new () => L.Canvas
+
 /** Carregado só na tela do mapa, para não pesar no site. */
-export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista, local, filtro = SEM_FILTRO }: {
+export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista, local, filtro = SEM_FILTRO, limite }: {
+  /** Limite da cidade que não está no nosso banco: as construções são lidas na hora, do arquivo público do Brasil. */
+  limite?: Polygon | MultiPolygon
   filtro?: Filtro
   /** Endereço achado na busca. Um objeto novo, mesmo igual, volta o mapa para ele. */
   local?: Local
@@ -37,20 +48,24 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
   escolherConstrucao.current = onConstrucao
   const [vista, setVista] = useState<Limites | null>(null)
   const [longe, setLonge] = useState(false)
+  const [zoom, setZoom] = useState(ZOOM_RUAS)
+  const naHora = !!limite
+  const afastado = naHora && zoom < ZOOM_NA_HORA
   const [aviso, setAviso] = useState('')
 
   useEffect(() => {
-    const m = L.map(caixa.current!, { preferCanvas: true, maxZoom: 20 })
+    const m = L.map(caixa.current!, { renderer: new Tela(), maxZoom: 20 })
     m.attributionControl.setPrefix(false)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 20, maxNativeZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Construções: <a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a> (CC BY 4.0) · Endereços: IBGE, Censo 2022',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
     }).addTo(m)
     fundo.current = L.layerGroup().addTo(m)
     camada.current = L.layerGroup().addTo(m)
     const mover = () => {
       const b = m.getBounds()
       setLonge(m.getZoom() < ZOOM_MINIMO)
+      setZoom(m.getZoom())
       setVista({ sul: b.getSouth(), oeste: b.getWest(), norte: b.getNorth(), leste: b.getEast() })
     }
     m.on('moveend', mover)
@@ -58,7 +73,12 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     // A tela muda de tamanho ao girar o celular
     const tamanho = new ResizeObserver(() => m.invalidateSize())
     tamanho.observe(caixa.current!)
-    return () => { tamanho.disconnect(); m.stop(); m.remove() }
+    return () => {
+      tamanho.disconnect()
+      m.stop()
+      m.remove()
+      mapa.current = undefined
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -70,8 +90,25 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sul, oeste, norte, leste])
 
-  const todas = useQuery({ queryKey: ['construcoes', ibge, vista, filtro], queryFn: () => ibge ? mapaPublicoApi.construcoes(ibge, vista!, filtro) : medicoesApi.construcoes(vista!, filtro), enabled: cidade && !!vista, placeholderData: keepPreviousData })
-  const vistas = cidade ? todas.data : undefined
+  useEffect(() => {
+    const m = mapa.current
+    if (!m) return
+    const google = '<a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a>'
+    const credito = naHora
+      ? `Construções: ${google}, por <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noreferrer">VIDA</a> (ODbL) · Limite: IBGE`
+      : `Construções: ${google} (CC BY 4.0) · Endereços: IBGE, Censo 2022`
+    m.attributionControl.addAttribution(credito)
+    const borda = limite && L.geoJSON(limite, { interactive: false, style: { color: '#081f3a', weight: 2, dashArray: '6 6', fill: false } }).addTo(m)
+    return () => {
+      // Ao sair da tela o mapa já foi removido
+      if (mapa.current !== m) return
+      m.attributionControl.removeAttribution(credito)
+      borda?.remove()
+    }
+  }, [limite, naHora])
+
+  const todas = useQuery({ queryKey: ['construcoes', ibge, vista, filtro], queryFn: () => limite ? construcoesNaHora(limite, vista!, filtro) : ibge ? mapaPublicoApi.construcoes(ibge, vista!, filtro) : medicoesApi.construcoes(vista!, filtro), enabled: cidade && !!vista && !afastado, placeholderData: keepPreviousData })
+  const vistas = cidade && !afastado ? todas.data : undefined
   const avisarVista = useRef(onVista)
   avisarVista.current = onVista
   useEffect(() => { avisarVista.current(vistas) }, [vistas])
@@ -149,7 +186,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     }, () => setAviso('Permita o acesso à localização para usar este botão.'), { enableHighAccuracy: true, timeout: 15000 })
   }
 
-  const mensagem = aviso || (isError || (cidade && todas.isError) ? 'O mapa não carregou por inteiro. Mova o mapa para tentar de novo.' : longe && !cidade ? 'Aproxime o mapa para ver os imóveis.' : '')
+  const mensagem = aviso || (afastado ? 'Aproxime o mapa para ver as construções.' : naHora && todas.isFetching ? 'Carregando construções…' : isError || (cidade && todas.isError) ? 'O mapa não carregou por inteiro. Mova o mapa para tentar de novo.' : longe && !cidade ? 'Aproxime o mapa para ver os imóveis.' : '')
   return (
     <div className="relative isolate h-[45vh] lg:h-full min-h-[18rem] border border-slate-200 rounded-lg overflow-hidden">
       <div ref={caixa} className="absolute inset-0" role="application" aria-label={cidade ? 'Mapa das construções. Os totais estão no painel ao lado.' : 'Mapa dos imóveis. Os mesmos imóveis estão na lista ao lado.'} />

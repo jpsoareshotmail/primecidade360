@@ -6,7 +6,7 @@ export function Dados({ itens }: { itens: [string, ReactNode][] }) {
 }
 
 /** O que o satélite vê na cidade toda, sem comparar com o cadastro. */
-export default function PainelCidade({ cidade, vista, construcao, filtrado }: { filtrado?: boolean; cidade: ResumoCidade; vista?: ConstrucoesNaVista; construcao?: Construcao }) {
+export default function PainelCidade({ cidade, vista, construcao, filtrado }: { filtrado?: boolean; /** Sem ele, a cidade é lida na hora e não tem totais. */ cidade?: ResumoCidade; vista?: ConstrucoesNaVista; construcao?: Construcao }) {
   return (
     <div className="space-y-4">
       {construcao && <div className="card space-y-2">
@@ -18,12 +18,12 @@ export default function PainelCidade({ cidade, vista, construcao, filtrado }: { 
       <div className="card space-y-4">
         <h2 className="text-lg font-bold text-slate-900">Construções vistas por satélite</h2>
         <Dados itens={[
-          ['Na cidade', cidade.total.toLocaleString('pt-BR')], ['Área de telhado', areaTotal(cidade.area)],
+          ...(cidade ? [['Na cidade', cidade.total.toLocaleString('pt-BR')], ['Área de telhado', areaTotal(cidade.area)]] as [string, ReactNode][] : []),
           ...(vista ? [[filtrado ? 'Nesta parte, com o filtro' : 'Nesta parte do mapa', vista.total.toLocaleString('pt-BR')], ['Área nesta parte', areaTotal(vista.area)]] as [string, ReactNode][] : []),
         ]} />
         <p className="text-sm text-slate-700">{vista?.celulas.length ? 'Quanto mais escuro o quadrado, mais construções. Toque nele ou aproxime para ver cada uma.' : 'Toque em uma construção para ver a área. O contorno tracejado é incerto.'}</p>
-        {cidade.novas > 0 && <p className="text-sm text-slate-700"><span className="inline-block w-3 h-3 rounded-sm mr-2" style={{ backgroundColor: COR_NOVA }} />{cidade.novas.toLocaleString('pt-BR')} construções novas: não apareciam em 2016 e 2017 e aparecem em 2022 e 2023. É um indício, que a vistoria confirma. Telhados menores que 50 m² não entram.</p>}
-        <p className="text-sm text-slate-600">{cidade.confiaveis.toLocaleString('pt-BR')} contornos têm boa certeza. Para achar diferenças de IPTU, falta cruzar com os lotes e o cadastro da prefeitura.</p>
+        {!!cidade?.novas && <p className="text-sm text-slate-700"><span className="inline-block w-3 h-3 rounded-sm mr-2" style={{ backgroundColor: COR_NOVA }} />{cidade.novas.toLocaleString('pt-BR')} construções novas: não apareciam em 2016 e 2017 e aparecem em 2022 e 2023. É um indício, que a vistoria confirma. Telhados menores que 50 m² não entram.</p>}
+        <p className="text-sm text-slate-600">{cidade ? `${cidade.confiaveis.toLocaleString('pt-BR')} contornos têm boa certeza. ` : 'Esta cidade é lida na hora, de um arquivo público. Os totais, a busca de endereço e as construções novas dependem de preparar o mapa completo dela. '}Para achar diferenças de IPTU, falta cruzar com os lotes e o cadastro da prefeitura.</p>
       </div>
     </div>
   )
