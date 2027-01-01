@@ -3,7 +3,7 @@ import type { MultiPolygon, Polygon, Position } from 'geojson'
 import { FAIXAS, CONFIAVEL, type Construcao, type ConstrucoesNaVista, type Filtro, type Limites } from './medicoes'
 
 /** Cidade do mapa aberto. As completas estão no nosso banco; as outras são lidas na hora, direto do arquivo público. */
-export interface CidadeDoMapa { ibge: string; nome: string; estado: string; centro?: [number, number]; completa: boolean }
+export interface CidadeDoMapa { ibge: string; nome: string; estado: string; centro?: [number, number]; completa: boolean; /** Arquivo de endereços do IBGE: tamanho e, se foge da regra, o nome. */ kb?: number; arquivo?: string }
 
 /** Construções do Brasil inteiro em um arquivo só, lido aos pedaços. Combinado pela VIDA, licença ODbL: só leitura, sem misturar com o cadastro. */
 const ARQUIVO = 'https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/by_country/country_iso=BRA/BRA.pmtiles'
@@ -16,8 +16,8 @@ export const ZOOM_NA_HORA = 16
 export async function carregarMunicipios(): Promise<CidadeDoMapa[]> {
   const r = await fetch('/municipios.json')
   if (!r.ok) throw new Error('Lista de cidades indisponível')
-  const lista: [string, string, string, number, number][] = await r.json()
-  return lista.map(([ibge, nome, estado, lat, lng]) => ({ ibge, nome, estado, centro: [lat, lng], completa: false }))
+  const lista: [string, string, string, number, number, number?, string?][] = await r.json()
+  return lista.map(([ibge, nome, estado, lat, lng, kb, arquivo]) => ({ ibge, nome, estado, centro: [lat, lng], completa: false, kb, arquivo }))
 }
 
 /** Sem texto, só as completas. Primeiro as que começam com o que foi digitado. */
@@ -51,6 +51,33 @@ export function dentro(lng: number, lat: number, g: Polygon | MultiPolygon): boo
     }
     return par
   })
+}
+
+const LONGE_METROS = 30
+/** Menos que isso de diferença não diz qual das duas é. Se a escolhida é incerta, a folga é maior. */
+const EMPATE_METROS = 2
+const EMPATE_INCERTA_METROS = 15
+
+/** A construção do endereço: a mais próxima do ponto do IBGE, que costuma ficar na porta ou na calçada. */
+export function construcaoDoPonto(construcoes: Construcao[], lat: number, lng: number): { construcao: Construcao; duvida: boolean } | undefined {
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110800
+  const distancia = (g: Polygon | MultiPolygon) => {
+    if (dentro(lng, lat, g)) return 0
+    let menor = Infinity
+    for (const aneis of poligonos(g)) for (const anel of aneis) for (let i = 1; i < anel.length; i++) {
+      const x1 = (anel[i - 1][0] - lng) * kx, y1 = (anel[i - 1][1] - lat) * ky
+      const dx = (anel[i][0] - lng) * kx - x1, dy = (anel[i][1] - lat) * ky - y1
+      const t = Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / (dx * dx + dy * dy || 1)))
+      menor = Math.min(menor, Math.hypot(x1 + t * dx, y1 + t * dy))
+    }
+    return menor
+  }
+  const perto = construcoes.map(construcao => ({ construcao, metros: distancia(construcao.contorno) })).filter(c => c.metros <= LONGE_METROS)
+    // Entre duas parecidas, prefere a que com certeza é construção e não é só um telheiro
+    .map(c => ({ ...c, peso: c.metros + (c.construcao.confianca < CONFIAVEL ? 6 : 0) + (c.construcao.area < 20 ? 4 : 0) })).sort((a, b) => a.peso - b.peso)
+  if (!perto.length) return undefined
+  const empate = perto[0].construcao.confianca < CONFIAVEL ? EMPATE_INCERTA_METROS : EMPATE_METROS
+  return { construcao: perto[0].construcao, duvida: perto.length > 1 && perto[1].peso - perto[0].peso < empate }
 }
 
 interface Peca { chave: string; area: number; confianca: number; inteira: boolean; forma: Position[][][] }

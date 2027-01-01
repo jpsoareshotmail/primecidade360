@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
 import type { MultiPolygon, Polygon } from 'geojson'
-import { ZOOM_NA_HORA, construcoesNaHora } from '../../services/mapaBrasil'
+import { ZOOM_NA_HORA, construcaoDoPonto, construcoesNaHora } from '../../services/mapaBrasil'
 import type { Local } from '../../services/enderecos'
 import { CONFIAVEL, COR_NOVA, GRUPOS, SEM_FILTRO, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Filtro, type Grupo, type Limites } from '../../services/medicoes'
 
@@ -14,6 +14,9 @@ const ZOOM_RUAS = 17
 
 /** Escala de um tom só: quanto mais escuro, mais construções. */
 const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
+
+/** `duvida`: há outra construção quase à mesma distância do ponto. */
+export interface EnderecoAchado { nome: string; duvida: boolean }
 
 /** O Leaflet pode deixar uma pintura agendada para depois de o mapa fechar, e ela falharia sem a tela. */
 const Tela = L.Canvas.extend({
@@ -33,7 +36,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
   ibge?: string
   limites: number[]; centro: number[]
   /** Mostra todas as construções vistas por satélite, além dos imóveis já comparados. */
-  cidade: boolean; construcao?: string; onConstrucao: (c: Construcao) => void; onVista: (v?: ConstrucoesNaVista) => void
+  cidade: boolean; construcao?: string; /** Com `endereco`, foi achada pela busca, e não tocada no mapa. */ onConstrucao: (c: Construcao, endereco?: EnderecoAchado) => void; onVista: (v?: ConstrucoesNaVista) => void
   grupo: Grupo | ''; selecionado?: string; alvo?: { id: string; latitude: number; longitude: number }; onEscolher: (id: string) => void
 }) {
   const caixa = useRef<HTMLDivElement>(null)
@@ -42,6 +45,8 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
   const fundo = useRef<L.LayerGroup>()
   const eu = useRef<L.CircleMarker>()
   const achado = useRef<L.CircleMarker>()
+  /** Endereço que ainda espera as construções em volta dele. */
+  const procurando = useRef<Local>()
   const escolher = useRef(onEscolher)
   escolher.current = onEscolher
   const escolherConstrucao = useRef(onConstrucao)
@@ -95,7 +100,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     if (!m) return
     const google = '<a href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings</a>'
     const credito = naHora
-      ? `Construções: ${google}, por <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noreferrer">VIDA</a> (ODbL) · Limite: IBGE`
+      ? `Construções: ${google}, por <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noreferrer">VIDA</a> (ODbL) · Endereços e limite: IBGE`
       : `Construções: ${google} (CC BY 4.0) · Endereços: IBGE, Censo 2022`
     m.attributionControl.addAttribution(credito)
     const borda = limite && L.geoJSON(limite, { interactive: false, style: { color: '#081f3a', weight: 2, dashArray: '6 6', fill: false } }).addTo(m)
@@ -166,6 +171,8 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
   useEffect(() => {
     achado.current?.remove()
     achado.current = undefined
+    procurando.current = local?.exato ? local : undefined
+    setAviso('')
     if (!local || !mapa.current) return
     const ponto: L.LatLngTuple = [local.lat, local.lng]
     const nome = document.createElement('span')
@@ -174,6 +181,18 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
       .bindTooltip(nome, { permanent: true, direction: 'top', offset: [0, -10] })
     mapa.current.setView(ponto, local.zoom, { animate: false })
   }, [local])
+
+  const carregada = !!vistas && !todas.isPlaceholderData
+  useEffect(() => {
+    const l = procurando.current
+    const folga = 0.0003
+    if (!l || !carregada || !vista || vistas.celulas.length) return
+    if (l.lat - folga < vista.sul || l.lat + folga > vista.norte || l.lng - folga < vista.oeste || l.lng + folga > vista.leste) return
+    procurando.current = undefined
+    const c = construcaoDoPonto(vistas.construcoes, l.lat, l.lng)
+    if (c) escolherConstrucao.current(c.construcao, { nome: l.nome, duvida: c.duvida })
+    else setAviso('Não há construção a menos de 30 metros do ponto deste endereço.')
+  }, [carregada, vistas, vista, local])
 
   const ondeEstou = () => {
     setAviso('')

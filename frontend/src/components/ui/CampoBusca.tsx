@@ -1,11 +1,11 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { MapPin, Search } from 'lucide-react'
 
 export interface Achado { nome: string; detalhe: string }
 
 /** Campo com sugestões, para usar com o teclado, o mouse ou o leitor de tela. */
 export default function CampoBusca<T extends Achado>({ rotulo, dica, texto, achados, mensagem, minimo = 0, onAbrir, onTexto, onEscolher, onSair }: {
-  rotulo: string; dica: string; texto: string; achados: T[]; mensagem: string
+  rotulo: string; dica: string; texto: string; achados: T[]; mensagem: ReactNode
   /** Letras necessárias para mostrar as sugestões. */
   minimo?: number
   onAbrir?: () => void; onTexto: (t: string) => void; onEscolher: (a: T) => void; onSair?: () => void
@@ -58,7 +58,7 @@ export default function CampoBusca<T extends Achado>({ rotulo, dica, texto, acha
             </li>
           ))}
         </ul>
-        <p role="status" className={mensagem ? 'px-3 py-2.5 text-sm text-slate-600' : ''}>{mostrar && mensagem}</p>
+        <div role="status" className={mensagem ? 'px-3 py-2.5 text-sm text-slate-600' : ''}>{mostrar && mensagem}</div>
       </div>
     </div>
   )

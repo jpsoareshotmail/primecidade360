@@ -8,6 +8,7 @@ import BuscaEndereco from '../components/ui/BuscaEndereco'
 import EscolhaCidade from '../components/ui/EscolhaCidade'
 import PainelCidade from '../components/ui/PainelCidade'
 import { Aviso } from '../components/ui/AtendimentoPartes'
+import type { EnderecoAchado } from '../components/ui/MapaImoveis'
 import type { Local } from '../services/enderecos'
 import { carregarLimite, carregarMunicipios, type CidadeDoMapa } from '../services/mapaBrasil'
 import { SEM_FILTRO, filtrando, mapaPublicoApi, type Construcao, type ConstrucoesNaVista } from '../services/medicoes'
@@ -20,6 +21,7 @@ export default function MapaPublico() {
   const [vista, setVista] = useState<ConstrucoesNaVista>()
   const [construcao, setConstrucao] = useState<Construcao>()
   const [filtro, setFiltro] = useState(SEM_FILTRO)
+  const [endereco, setEndereco] = useState<EnderecoAchado>()
   const [local, setLocal] = useState<Local>()
   const cidades = useQuery({ queryKey: ['mapa-publico', 'cidades'], queryFn: mapaPublicoApi.cidades })
   const municipios = useQuery({ queryKey: ['municipios'], queryFn: carregarMunicipios, staleTime: Infinity })
@@ -55,7 +57,7 @@ export default function MapaPublico() {
           <p className="text-slate-600">Todas as construções da cidade vistas por satélite, com a área de cada telhado.</p>
         </div>
         {cidade && <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap gap-4">
-          {cidade.completa && <div className="w-full lg:w-96"><BuscaEndereco key={cidade.ibge} ibge={cidade.ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => setLocal({ ...l })} /></div>}
+          <div className="w-full lg:w-96"><BuscaEndereco key={cidade.ibge} ibge={cidade.ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => { setConstrucao(undefined); if (l.exato) setFiltro(SEM_FILTRO); setLocal({ ...l }) }} /></div>
           <div className="w-full sm:w-72 flex-shrink-0"><EscolhaCidade cidades={todas} cidade={cidade}
             onEscolher={c => { setConstrucao(undefined); setVista(undefined); setLocal(undefined); setFiltro(SEM_FILTRO); setParametros({ cidade: c.ibge }, { replace: true }) }} /></div>
         </div>}
@@ -69,11 +71,11 @@ export default function MapaPublico() {
           <FiltrosMapa novas={!!dados?.novas} filtro={filtro} onMudar={f => { setFiltro(f); setConstrucao(undefined) }} />
           <div className="flex-1 min-h-0"><Suspense fallback={<LoadingSpinner size="sm" />}>
             <MapaImoveis ibge={cidade.ibge} limite={contorno} limites={limites} centro={dados?.centro ?? [lat, lng]} cidade grupo="" onEscolher={() => {}}
-              construcao={construcao?.id} onConstrucao={setConstrucao} onVista={setVista} local={local} filtro={filtro} />
+              construcao={construcao?.id} onConstrucao={(c, e) => { setConstrucao(c); setEndereco(e) }} onVista={setVista} local={local} filtro={filtro} />
           </Suspense></div>
           </div>
           <div className="lg:overflow-y-auto space-y-4">
-            <PainelCidade cidade={dados} vista={vista} construcao={construcao} filtrado={filtrando(filtro)} />
+            <PainelCidade cidade={dados} vista={vista} construcao={construcao} endereco={endereco} filtrado={filtrando(filtro)} />
             <p className="text-sm text-slate-600">O mapa não mostra proprietários nem dados do cadastro.</p>
           </div>
         </div>}

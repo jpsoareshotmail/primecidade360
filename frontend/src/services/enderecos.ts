@@ -1,13 +1,13 @@
 import { semAcento } from './texto'
 
 /** Gerado por database/mapa/gerar_enderecos.py. Coordenadas × 100.000; as dos números são relativas à rua. */
-interface Arquivo {
+export interface ArquivoEnderecos {
   bairros: [nome: string, lat: number, lng: number, total: number][]
   ruas: [nome: string, bairro: string, ceps: string, lat: number, lng: number, numeros: number[]][]
 }
 interface Rua { nome: string; bairro: string; ceps: string[]; lat: number; lng: number; numeros: number[]; palavras: string[]; doBairro: string[] }
 export interface Enderecos { bairros: { nome: string; lat: number; lng: number; total: number; palavras: string[] }[]; ruas: Rua[] }
-export interface Local { nome: string; detalhe: string; lat: number; lng: number; zoom: number }
+export interface Local { nome: string; detalhe: string; lat: number; lng: number; zoom: number; /** O número existe na lista: dá para procurar a construção dele. */ exato?: boolean }
 
 const ESCALA = 1e5
 const LIGACAO = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'n', 'no', 'num', 'numero', 'cep', 'bairro'])
@@ -18,11 +18,43 @@ const ABREVIACOES: Record<string, string> = {
 }
 const palavras = (t: string) => semAcento(t).split(/[^a-z0-9]+/).filter(p => p && !LIGACAO.has(p))
 
-export async function carregarEnderecos(ibge: string): Promise<Enderecos> {
+/** Onde o IBGE guarda os endereços da cidade. A regra do nome é a de database/mapa/gerar_municipios.py. */
+export interface ListaIbge { ibge: string; nome: string; estado: string; kb?: number; arquivo?: string }
+const CNEFE = 'https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio'
+const noIbge = (l: ListaIbge) => `${CNEFE}/${l.ibge.slice(0, 2)}_${l.estado}/${l.ibge}_${l.arquivo ?? semAcento(l.nome).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}.zip`
+
+/** A lista que já vem no site, para as cidades preparadas. */
+export async function enderecosDoSite(ibge: string): Promise<Enderecos | null> {
   const r = await fetch(`/enderecos/${ibge}.json`)
   // Quando o arquivo não existe, o servidor devolve a página do site no lugar
-  if (!r.ok || !r.headers.get('content-type')?.includes('json')) throw new Error('Cidade sem lista de endereços')
-  const a: Arquivo = await r.json()
+  if (!r.ok || !r.headers.get('content-type')?.includes('json')) return null
+  return preparar(await r.json())
+}
+
+/** Baixa do IBGE e guarda no navegador, para não baixar de novo na próxima visita. */
+export async function enderecosDoIbge(l: ListaIbge, aoBaixar: (parte: number) => void): Promise<Enderecos> {
+  const chave = `/enderecos-do-ibge/v1/${l.ibge}.json`
+  const guardados = await abrirGuardados()
+  const guardado = await guardados?.match(chave).catch(() => undefined)
+  if (guardado) return preparar(await guardado.json())
+  const lista = await new Promise<ArquivoEnderecos>((pronto, falhou) => {
+    const trabalho = new Worker(new URL('./enderecos.worker.ts', import.meta.url), { type: 'module' })
+    const fim = (f: () => void) => { trabalho.terminate(); f() }
+    trabalho.onerror = () => fim(() => falhou(new Error('Não foi possível ler a lista')))
+    trabalho.onmessage = ({ data }: MessageEvent<{ parte?: number; lista?: ArquivoEnderecos; erro?: boolean }>) => {
+      if (data.parte !== undefined) aoBaixar(data.parte)
+      else if (data.lista) { const lista = data.lista; fim(() => pronto(lista)) }
+      else fim(() => falhou(new Error('O IBGE não entregou a lista')))
+    }
+    trabalho.postMessage({ url: noIbge(l), ibge: l.ibge })
+  })
+  // Sem espaço no aparelho, a busca funciona do mesmo jeito
+  await guardados?.put(chave, new Response(JSON.stringify(lista), { headers: { 'Content-Type': 'application/json' } })).catch(() => {})
+  return preparar(lista)
+}
+const abrirGuardados = async () => 'caches' in window ? caches.open('enderecos').catch(() => undefined) : undefined
+
+function preparar(a: ArquivoEnderecos): Enderecos {
   return {
     bairros: a.bairros.map(([nome, lat, lng, total]) => ({ nome, lat, lng, total, palavras: palavras(nome) })),
     ruas: a.ruas.map(([nome, bairro, ceps, lat, lng, numeros]) => ({ nome, bairro, ceps: ceps.split(' '), lat, lng, numeros, palavras: palavras(nome), doBairro: palavras(bairro) })),
@@ -57,6 +89,7 @@ function procurar({ bairros, ruas }: Enderecos, texto: string, cidade: string, l
       return daCidade.has(t)
     })
     if (!serve || !naRua) continue
+    let exato = false
     let [lat, lng, zoom, distancia, nome] = [r.lat, r.lng, 18, 0, r.nome]
     if (numero !== undefined) {
       let perto = -1
@@ -67,10 +100,11 @@ function procurar({ bairros, ruas }: Enderecos, texto: string, cidade: string, l
         lat += r.numeros[perto + 1]
         lng += r.numeros[perto + 2]
         zoom = 19
+        exato = !distancia
         nome += distancia ? `, perto do número ${r.numeros[perto]}` : `, ${numero}`
       }
     }
-    achados.push({ local: { nome, detalhe: r.bairro, lat: lat / ESCALA, lng: lng / ESCALA, zoom }, rua: r.nome, pontos, distancia, total: r.numeros.length })
+    achados.push({ local: { nome, detalhe: r.bairro, lat: lat / ESCALA, lng: lng / ESCALA, zoom, exato }, rua: r.nome, pontos, distancia, total: r.numeros.length })
   }
 
   // Se o número existe em um trecho da rua, os trechos que só chegam perto atrapalham

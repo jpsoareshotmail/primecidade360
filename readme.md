@@ -182,9 +182,9 @@ Construção nova é a que não aparecia nas imagens de 2016 e 2017 e aparece na
 
 Os filtros por tamanho do telhado, época e certeza do contorno valem também para os totais por quadrado.
 
-As outras cidades do Brasil abrem em `/mapadoiptu` sem carga nenhuma: o navegador lê só a parte visível de um [arquivo público com as construções do país](https://source.coop/vida/google-microsoft-osm-open-buildings) (ODbL, agosto de 2024). Elas não têm totais, busca de endereço nem construções novas, e dependem de `data.source.coop` e do serviço de malhas do IBGE no ar. Não copie esses contornos para o banco da prefeitura: a licença passaria a valer para a base derivada. A lista de cidades vem de `database/mapa/gerar_municipios.py`.
+As outras cidades do Brasil abrem em `/mapadoiptu` sem carga nenhuma: o navegador lê só a parte visível de um [arquivo público com as construções do país](https://source.coop/vida/google-microsoft-osm-open-buildings) (ODbL, agosto de 2024). Elas não têm totais nem construções novas, e dependem de `data.source.coop` e do serviço de malhas do IBGE no ar. Não copie esses contornos para o banco da prefeitura: a licença passaria a valer para a base derivada. A lista de cidades vem de `database/mapa/gerar_municipios.py`.
 
-A busca de endereço usa a lista de ruas e números do Censo 2022 do IBGE, um arquivo do próprio site. Para criar o de outra cidade, baixe o ZIP do município (endereço no começo do script), rode e publique o site de novo:
+A busca de endereço usa a lista de ruas e números do Censo 2022 do IBGE e, quando o número existe, escolhe a construção mais próxima do ponto (até 30 metros). Em qualquer cidade, o navegador baixa a lista direto do IBGE e a guarda; acima de 20 MB (seis capitais), só depois de a pessoa aceitar. As cidades preparadas têm a lista no próprio site, que abre mais rápido. Para criar a de outra cidade, baixe o ZIP do município (endereço no começo do script), rode e publique o site de novo:
 
 ```bash
 python3 database/mapa/gerar_enderecos.py 3528502 3528502_MAIRIPORA.zip   # grava frontend/public/enderecos/3528502.json
