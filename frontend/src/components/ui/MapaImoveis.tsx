@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Home, LocateFixed } from 'lucide-react'
 import type { Local } from '../../services/enderecos'
-import { CONFIAVEL, GRUPOS, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Grupo, type Limites } from '../../services/medicoes'
+import { CONFIAVEL, GRUPOS, SEM_FILTRO, areaTotal, mapaPublicoApi, medicoesApi, type Construcao, type ConstrucoesNaVista, type Filtro, type Grupo, type Limites } from '../../services/medicoes'
 
 const ZOOM_MINIMO = 15
 /** Cada construção aparece separada, com o nome das ruas. */
@@ -14,7 +14,8 @@ const ZOOM_RUAS = 17
 const DENSIDADE = ['#8fb4d6', '#5a8fbf', '#3571a8', '#184e85', '#081f3a']
 
 /** Carregado só na tela do mapa, para não pesar no site. */
-export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista, local }: {
+export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, selecionado, alvo, onEscolher, construcao, onConstrucao, onVista, local, filtro = SEM_FILTRO }: {
+  filtro?: Filtro
   /** Endereço achado na busca. Um objeto novo, mesmo igual, volta o mapa para ele. */
   local?: Local
   /** Mapa aberto: usa só os dados públicos desta cidade. */
@@ -69,7 +70,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sul, oeste, norte, leste])
 
-  const todas = useQuery({ queryKey: ['construcoes', ibge, vista], queryFn: () => ibge ? mapaPublicoApi.construcoes(ibge, vista!) : medicoesApi.construcoes(vista!), enabled: cidade && !!vista, placeholderData: keepPreviousData })
+  const todas = useQuery({ queryKey: ['construcoes', ibge, vista, filtro], queryFn: () => ibge ? mapaPublicoApi.construcoes(ibge, vista!, filtro) : medicoesApi.construcoes(vista!, filtro), enabled: cidade && !!vista, placeholderData: keepPreviousData })
   const vistas = cidade ? todas.data : undefined
   const avisarVista = useRef(onVista)
   avisarVista.current = onVista
@@ -82,6 +83,13 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
     if (!vistas) return
     for (const c of vistas.construcoes) {
       const marcada = c.id === construcao
+      if (longe) {
+        // De longe o contorno some; o ponto mostra onde estão as que passaram no filtro
+        const meio = L.geoJSON(c.contorno).getBounds().getCenter()
+        L.circleMarker(meio, { radius: marcada ? 7 : 5, color: '#fff', weight: 1, fillColor: marcada ? '#081f3a' : '#184e85', fillOpacity: 0.9 })
+          .on('click', () => { escolherConstrucao.current(c); mapa.current?.setView(meio, 18, { animate: false }) }).addTo(grupos)
+        continue
+      }
       L.geoJSON(c.contorno, { style: { color: marcada ? '#081f3a' : '#3571a8', weight: marcada ? 4 : 1, dashArray: c.confianca < CONFIAVEL ? '3 3' : undefined, fillColor: '#5a8fbf', fillOpacity: c.confianca < CONFIAVEL ? 0.2 : 0.55 } })
         .on('click', () => escolherConstrucao.current(c)).addTo(grupos)
     }
@@ -93,7 +101,7 @@ export default function MapaImoveis({ ibge, limites, centro, cidade, grupo, sele
         .bindTooltip(`${c.total.toLocaleString('pt-BR')} construções · ${areaTotal(c.area)}`)
         .on('click', () => mapa.current?.setView(quadro.getCenter(), ZOOM_RUAS, { animate: false })).addTo(grupos)
     }
-  }, [vistas, construcao])
+  }, [vistas, construcao, longe])
 
   const { data, isError } = useQuery({ queryKey: ['medicoes', 'mapa', vista], queryFn: () => medicoesApi.mapa(vista!), enabled: !ibge && !!vista && !longe, placeholderData: keepPreviousData })
 

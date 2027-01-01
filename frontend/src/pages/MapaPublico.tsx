@@ -2,12 +2,13 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import BarraAcessibilidade from '../components/layout/BarraAcessibilidade'
+import FiltrosMapa from '../components/ui/FiltrosMapa'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import BuscaEndereco from '../components/ui/BuscaEndereco'
 import PainelCidade from '../components/ui/PainelCidade'
 import { Aviso } from '../components/ui/AtendimentoPartes'
 import type { Local } from '../services/enderecos'
-import { mapaPublicoApi, type Construcao, type ConstrucoesNaVista } from '../services/medicoes'
+import { SEM_FILTRO, mapaPublicoApi, type Construcao, type ConstrucoesNaVista } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -16,6 +17,7 @@ export default function MapaPublico() {
   const [parametros, setParametros] = useSearchParams()
   const [vista, setVista] = useState<ConstrucoesNaVista>()
   const [construcao, setConstrucao] = useState<Construcao>()
+  const [filtro, setFiltro] = useState(SEM_FILTRO)
   const [local, setLocal] = useState<Local>()
   const cidades = useQuery({ queryKey: ['mapa-publico', 'cidades'], queryFn: mapaPublicoApi.cidades })
   const cidade = cidades.data?.find(c => c.ibge === parametros.get('cidade')) ?? cidades.data?.[0]
@@ -48,12 +50,15 @@ export default function MapaPublico() {
         {(cidades.isError || resumo.isError) && <Aviso>Não foi possível carregar o mapa. Atualize a página.</Aviso>}
         {cidades.data?.length === 0 && <p className="card text-slate-600">Ainda não há cidades no mapa.</p>}
         {cidade && resumo.data && <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Suspense fallback={<LoadingSpinner size="sm" />}>
+          <div className="flex flex-col gap-3 min-h-0">
+          <FiltrosMapa filtro={filtro} onMudar={f => { setFiltro(f); setConstrucao(undefined) }} />
+          <div className="flex-1 min-h-0"><Suspense fallback={<LoadingSpinner size="sm" />}>
             <MapaImoveis ibge={cidade.ibge} limites={resumo.data.limites} centro={resumo.data.centro} cidade grupo="" onEscolher={() => {}}
-              construcao={construcao?.id} onConstrucao={setConstrucao} onVista={setVista} local={local} />
-          </Suspense>
+              construcao={construcao?.id} onConstrucao={setConstrucao} onVista={setVista} local={local} filtro={filtro} />
+          </Suspense></div>
+          </div>
           <div className="lg:overflow-y-auto space-y-4">
-            <PainelCidade cidade={resumo.data} vista={vista} construcao={construcao} />
+            <PainelCidade cidade={resumo.data} vista={vista} construcao={construcao} filtrado={filtro.faixa > 0 || filtro.certas} />
             <p className="text-sm text-slate-600">O mapa não mostra proprietários nem dados do cadastro.</p>
           </div>
         </div>}

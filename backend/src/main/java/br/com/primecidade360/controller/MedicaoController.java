@@ -56,8 +56,8 @@ public class MedicaoController {
 
     @GetMapping("/construcoes")
     public ConstrucoesVistaResponse construcoes(@RequestParam double sul, @RequestParam double oeste,
-                                                @RequestParam double norte, @RequestParam double leste) {
-        return construcoes.vista(sul, oeste, norte, leste);
+                                                @RequestParam double norte, @RequestParam double leste, FiltroConstrucoes filtro) {
+        return construcoes.vista(sul, oeste, norte, leste, filtro);
     }
 
     @GetMapping("/{id}")

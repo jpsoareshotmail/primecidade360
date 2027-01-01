@@ -3,6 +3,7 @@ package br.com.primecidade360.service;
 import br.com.primecidade360.dto.CidadeMapeadaResponse;
 import br.com.primecidade360.dto.ConstrucoesResumoResponse;
 import br.com.primecidade360.dto.ConstrucoesVistaResponse;
+import br.com.primecidade360.dto.FiltroConstrucoes;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.repository.ConstrucaoMapeadaRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
@@ -47,8 +48,8 @@ public class ConstrucaoService {
     }
 
     @Transactional(readOnly = true)
-    public ConstrucoesVistaResponse vistaPublica(String ibge, double sul, double oeste, double norte, double leste) {
-        return ver(porIbge(ibge), sul, oeste, norte, leste);
+    public ConstrucoesVistaResponse vistaPublica(String ibge, double sul, double oeste, double norte, double leste, FiltroConstrucoes filtro) {
+        return ver(porIbge(ibge), sul, oeste, norte, leste, filtro);
     }
 
     // ── Apoio ───────────────────────────────────────────────────
@@ -72,29 +73,29 @@ public class ConstrucaoService {
         }
         if (limites.isEmpty()) return List.of();
         double passo = Math.pow(2, -7);
-        return construcoes.agrupar(cidade, limites.get(0), limites.get(1), limites.get(2), limites.get(3), passo).stream()
+        return construcoes.agrupar(cidade, limites.get(0), limites.get(1), limites.get(2), limites.get(3), passo, FiltroConstrucoes.NENHUM).stream()
                 .max(Comparator.comparingLong(ConstrucaoMapeadaRepository.Celula::getTotal))
                 .map(c -> List.of(c.getLatitude() + passo / 2, c.getLongitude() + passo / 2)).orElse(List.of());
     }
 
     @Transactional(readOnly = true)
-    public ConstrucoesVistaResponse vista(double sul, double oeste, double norte, double leste) {
-        return ver(acesso.meuMunicipio(), sul, oeste, norte, leste);
+    public ConstrucoesVistaResponse vista(double sul, double oeste, double norte, double leste, FiltroConstrucoes filtro) {
+        return ver(acesso.meuMunicipio(), sul, oeste, norte, leste, filtro);
     }
 
-    private ConstrucoesVistaResponse ver(UUID cidade, double sul, double oeste, double norte, double leste) {
+    private ConstrucoesVistaResponse ver(UUID cidade, double sul, double oeste, double norte, double leste, FiltroConstrucoes filtro) {
         double lado = Math.max(norte - sul, leste - oeste);
         if (!(norte > sul && leste > oeste && lado <= 360)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Área do mapa inválida");
         }
-        var soma = construcoes.somar(cidade, sul, oeste, norte, leste);
+        var soma = construcoes.somar(cidade, sul, oeste, norte, leste, filtro);
         if (soma.getTotal() <= LIMITE) {
-            return new ConstrucoesVistaResponse(soma.getTotal(), soma.getArea(), construcoes.naVista(cidade, sul, oeste, norte, leste).stream()
+            return new ConstrucoesVistaResponse(soma.getTotal(), soma.getArea(), construcoes.naVista(cidade, sul, oeste, norte, leste, filtro).stream()
                     .map(c -> new ConstrucoesVistaResponse.Construcao(c.getId(), c.getArea(), c.getConfianca(), c.getContorno())).toList(), List.of(), 0);
         }
         // Potência de 2: os quadrados não mudam de lugar quando o mapa é arrastado
         double passo = Math.pow(2, Math.floor(Math.log(lado / 32) / Math.log(2)));
         return new ConstrucoesVistaResponse(soma.getTotal(), soma.getArea(), List.of(),
-                construcoes.agrupar(cidade, sul, oeste, norte, leste, passo), passo);
+                construcoes.agrupar(cidade, sul, oeste, norte, leste, passo, filtro), passo);
     }
 }

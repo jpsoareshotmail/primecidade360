@@ -50,6 +50,15 @@ export const areaTotal = (v: number) => v < 100000 ? `${Math.round(v).toLocaleSt
 /** Abaixo disso o contorno pode ser uma árvore ou sombra. */
 export const CONFIAVEL = 0.75
 
+/** Tamanho do telhado, em m². */
+export const FAIXAS: { nome: string; min?: number; max?: number }[] = [
+  { nome: 'Qualquer tamanho' }, { nome: 'Até 50 m²', max: 50 }, { nome: '50 a 100 m²', min: 50, max: 100 }, { nome: '100 a 200 m²', min: 100, max: 200 },
+  { nome: '200 a 500 m²', min: 200, max: 500 }, { nome: '500 a 1.000 m²', min: 500, max: 1000 }, { nome: '1.000 m² ou mais', min: 1000 },
+]
+export interface Filtro { faixa: number; certas: boolean }
+export const SEM_FILTRO: Filtro = { faixa: 0, certas: false }
+const naConsulta = (l: Limites, f: Filtro) => ({ ...l, areaMin: FAIXAS[f.faixa].min, areaMax: FAIXAS[f.faixa].max, certeza: f.certas ? CONFIAVEL : undefined })
+
 /** A câmera do celular passa de 5 MB; 1.600 pixels bastam para a vistoria. */
 async function reduzir(foto: File): Promise<Blob> {
   try {
@@ -71,7 +80,7 @@ export const medicoesApi = {
   resumo: async () => (await api.get<{ totais: Partial<Record<Grupo, number>>; limites: number[] }>('/medicoes/resumo')).data,
   mapa: async (l: Limites) => (await api.get<MedicaoNoMapa[]>('/medicoes/mapa', { params: l })).data,
   cidade: async () => (await api.get<ResumoCidade>('/medicoes/construcoes/resumo')).data,
-  construcoes: async (l: Limites) => (await api.get<ConstrucoesNaVista>('/medicoes/construcoes', { params: l })).data,
+  construcoes: async (l: Limites, f: Filtro) => (await api.get<ConstrucoesNaVista>('/medicoes/construcoes', { params: naConsulta(l, f) })).data,
   listar: async (grupo: string, busca: string, page: number) =>
     (await api.get<{ content: MedicaoItem[]; totalElements: number; totalPages: number }>('/medicoes', { params: { grupo, busca, page } })).data,
   ver: async (id: string) => (await api.get<Medicao>(rota(id))).data,
@@ -94,7 +103,7 @@ export const medicoesApi = {
 export const mapaPublicoApi = {
   cidades: async () => (await api.get<{ ibge: string; nome: string; estado: string }[]>('/mapa/cidades')).data,
   resumo: async (ibge: string) => (await api.get<ResumoCidade>(`/mapa/${ibge}/resumo`)).data,
-  construcoes: async (ibge: string, l: Limites) => (await api.get<ConstrucoesNaVista>(`/mapa/${ibge}/construcoes`, { params: l })).data,
+  construcoes: async (ibge: string, l: Limites, f: Filtro) => (await api.get<ConstrucoesNaVista>(`/mapa/${ibge}/construcoes`, { params: naConsulta(l, f) })).data,
 }
 
 export const avisosImoveisApi = {

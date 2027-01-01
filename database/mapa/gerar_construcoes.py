@@ -4,7 +4,7 @@
 Uso:  pip install shapely
       python3 gerar_construcoes.py CODIGO_IBGE ARQUIVO.csv[.gz] SAIDA.tsv.gz
 
-O CSV é o do bloco da cidade: https://sites.research.google/gr/open-buildings/ (Mairiporã: bloco 94d, 2,5 GB).
+O CSV é o do bloco da cidade: https://sites.research.google/gr/open-buildings/ (Mairiporã e Sorocaba: bloco 94d, 2,5 GB).
 O limite do município vem do IBGE. Cada linha da saída: latitude, longitude, área, confiança e contorno em GeoJSON.
 Não guarde a saída no git: leve ao servidor e use deploy/carregar-construcoes.sh.
 """

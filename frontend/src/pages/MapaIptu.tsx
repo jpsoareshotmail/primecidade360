@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Camera, Search, X } from 'lucide-react'
+import FiltrosMapa from '../components/ui/FiltrosMapa'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import PainelCidade, { Dados } from '../components/ui/PainelCidade'
 import BuscaEndereco from '../components/ui/BuscaEndereco'
@@ -11,7 +12,7 @@ import { useCidade } from '../context/CidadeContext'
 import { administrador } from '../services/perfil'
 import { dataBr, mensagemDeErro } from '../services/atendimento'
 import type { Local } from '../services/enderecos'
-import { GRUPOS, SITUACOES, mapaPublicoApi, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
+import { GRUPOS, SEM_FILTRO, SITUACOES, mapaPublicoApi, medicoesApi, metros, type AcaoMedicao, type Construcao, type ConstrucoesNaVista, type Grupo, type Medicao, type MedicaoItem } from '../services/medicoes'
 
 const MapaImoveis = lazy(() => import('../components/ui/MapaImoveis'))
 
@@ -214,6 +215,7 @@ export default function MapaIptu() {
   const [vista, setVista] = useState<ConstrucoesNaVista>()
   const [construcao, setConstrucao] = useState<Construcao>()
   const [alvo, setAlvo] = useState<MedicaoItem>()
+  const [filtro, setFiltro] = useState(SEM_FILTRO)
   const [local, setLocal] = useState<Local>()
   const cidades = useQuery({ queryKey: ['mapa-publico', 'cidades'], queryFn: mapaPublicoApi.cidades })
   const ibge = cidades.data?.find(c => c.nome === cidade.nome && c.estado === cidade.estado)?.ibge
@@ -250,18 +252,21 @@ export default function MapaIptu() {
             </button>
           ))}
         </div>
-        {naCidade && ibge && <div className="max-w-xl"><BuscaEndereco ibge={ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => setLocal({ ...l })} /></div>}
+        {naCidade && <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          {ibge && <div className="w-full max-w-xl"><BuscaEndereco ibge={ibge} cidade={`${cidade.nome} ${cidade.estado}`} onEscolher={l => setLocal({ ...l })} /></div>}
+          <FiltrosMapa filtro={filtro} onMudar={f => { setFiltro(f); setConstrucao(undefined) }} />
+        </div>}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] items-start">
           <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]">
             <Suspense fallback={<LoadingSpinner size="sm" />}>
               <MapaImoveis limites={naCidade ? todas.data.limites : resumo.limites} centro={todas.data.centro} cidade={naCidade} grupo={grupo} selecionado={id} alvo={alvo} onEscolher={abrir}
-                construcao={construcao?.id} onConstrucao={c => { abrir(); setConstrucao(c) }} onVista={setVista} local={local} />
+                construcao={construcao?.id} onConstrucao={c => { abrir(); setConstrucao(c) }} onVista={setVista} local={local} filtro={filtro} />
             </Suspense>
           </div>
           <div className="min-w-0">
             {id && <Detalhe key={id} id={id} voltar={() => abrir()} />}
             {/* Continua montada: ao voltar, a busca e a página estão como antes */}
-            <div hidden={!!id}>{naCidade ? <PainelCidade cidade={todas.data} vista={vista} construcao={construcao} /> : <Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} />}</div>
+            <div hidden={!!id}>{naCidade ? <PainelCidade cidade={todas.data} vista={vista} construcao={construcao} filtrado={filtro.faixa > 0 || filtro.certas} /> : <Lista key={grupo} grupo={grupo} abrir={m => { setAlvo(m); abrir(m.id) }} />}</div>
           </div>
         </div>
       </>}

@@ -174,6 +174,10 @@ python3 database/mapa/gerar_construcoes.py 3528502 94d_buildings.csv.gz construc
 deploy/carregar-construcoes.sh construcoes_3528502.tsv.gz
 ```
 
+O nome do arquivo diz a cidade. O ambiente de uma prefeitura só aceita a dela; com `DEMONSTRACAO=true`, outras cidades (como Sorocaba, 3552205) entram na escolha de `/mapadoiptu`, só com os contornos públicos. Crie antes a lista de endereços: o mapa abre no bairro Centro dela.
+
+Os filtros por tamanho do telhado e por certeza do contorno valem também para os totais por quadrado.
+
 A busca de endereço usa a lista de ruas e números do Censo 2022 do IBGE, um arquivo do próprio site. Para criar o de outra cidade, baixe o ZIP do município (endereço no começo do script), rode e publique o site de novo:
 
 ```bash
