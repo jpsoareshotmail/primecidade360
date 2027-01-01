@@ -202,7 +202,7 @@ O instalador grava os dados no banco vazio e troca a senha das contas que usavam
 Depois da primeira vez não precisa mais de pacote. Para atualizar, com o projeto clonado na máquina do backend:
 
 ```bash
-git pull && backend/start.sh   # compila, coloca no ar e volta para a versão anterior se a nova não iniciar
+deploy/atualizar-backend.sh   # baixa, compila, atualiza o banco e volta para a versão anterior se a nova não iniciar
 ```
 
 **3. Site**, na máquina do Apache, com Node 20, o projeto clonado e o DNS já apontado:
