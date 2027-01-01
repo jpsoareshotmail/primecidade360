@@ -11,6 +11,7 @@ import { useCidade } from '../context/CidadeContext'
 import { useItensPortal } from '../hooks/useItensPortal'
 import type { NoticiaResponse } from '../types'
 import type { ItemPortal } from '../services/portal'
+import mapaConstrucoes from '../assets/mapa-construcoes.svg'
 
 const ATALHOS = [
   { icone: FileText,             nome: 'Fazer um pedido',     to: '/atendimento?tipo=PROTOCOLO' },
@@ -230,6 +231,41 @@ function Obras() {
   )
 }
 
+const ETAPAS_DO_MAPA = [
+  ['O satélite mostra', 'A imagem revela o contorno das construções e a área do telhado.'],
+  ['A equipe confere', 'Quando a área é diferente do cadastro, um servidor vai ao local medir.'],
+  ['Você é avisado', 'O dono com conta no site vê as medidas e as fotos na área do cidadão.'],
+  ['Você pode contestar', 'O cadastro só muda depois do prazo de resposta do dono.'],
+]
+
+function Mapeamento() {
+  const { mapeamento } = useCidade()
+  if (!mapeamento) return null
+  return (
+    <section id="mapeamento" className="py-12 bg-bg-page border-y border-slate-200 scroll-mt-28">
+      <div className={`${LARGURA} grid gap-8 lg:gap-12 items-center lg:grid-cols-2`}>
+        <div className="min-w-0">
+          <h2 className={`${TITULO} mb-4`}>A cidade mapeada por satélite</h2>
+          <p className="text-slate-700 leading-relaxed">A prefeitura compara as construções vistas do alto com o cadastro de imóveis. Assim o IPTU acompanha a área real de cada terreno e construção.</p>
+          <ol className="mt-6 grid gap-5 sm:grid-cols-2">
+            {ETAPAS_DO_MAPA.map(([nome, texto], i) => (
+              <li key={nome} className="flex gap-3">
+                <span aria-hidden="true" className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-800 text-white font-bold flex items-center justify-center">{i + 1}</span>
+                <div className="min-w-0"><h3 className="font-semibold text-primary-900">{nome}</h3><p className="text-sm text-slate-700">{texto}</p></div>
+              </li>
+            ))}
+          </ol>
+          <Link to="/cidadao/imoveis" className="btn-primary inline-block mt-7">Ver meus imóveis</Link>
+        </div>
+        <figure>
+          <img src={mapaConstrucoes} alt="Contorno das construções de um bairro, visto do alto" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-lg" />
+          <figcaption className="text-xs text-slate-600 mt-2">Contornos: <a className="underline" href="https://sites.research.google/gr/open-buildings/" target="_blank" rel="noopener noreferrer">Google Open Buildings</a> (CC BY 4.0)</figcaption>
+        </figure>
+      </div>
+    </section>
+  )
+}
+
 export function Telefone({ t }: { t: ItemPortal }) {
   return (
     <>
@@ -405,6 +441,7 @@ export default function Inicio() {
 
         <AgendaEPublicacoes />
         <Obras />
+        <Mapeamento />
 
         {(c.sobre || c.cidadeUrl || fatos.length > 0) && (
           <section id="cidade" className="py-12 scroll-mt-28">

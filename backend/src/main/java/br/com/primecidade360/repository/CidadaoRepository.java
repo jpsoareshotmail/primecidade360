@@ -7,11 +7,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface CidadaoRepository extends JpaRepository<Cidadao, UUID> {
 
     boolean existsByMunicipioIdAndCpfAndVerificadoEmIsNotNullAndUsuarioIdNot(UUID municipioId, String cpf, UUID usuarioId);
+
+    Optional<Cidadao> findFirstByMunicipioIdAndCpfAndVerificadoEmIsNotNull(UUID municipioId, String cpf);
 
     /** Só quem já confirmou o e-mail. "cpf" traz os números da busca, ou "-" quando não há números. */
     @Query(value = """

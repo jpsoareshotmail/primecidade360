@@ -27,6 +27,7 @@ const pageTitles: Record<string, string> = {
   '/administracao/municipes':       'Munícipes',
   '/administracao/empresas':        'Empresas',
   '/administracao/imoveis':         'Imóveis',
+  '/administracao/mapa-iptu':       'Mapa do IPTU',
   '/administracao/perfil':       'Meu Perfil',
 }
 

@@ -114,7 +114,8 @@ public class CidadaoService {
     }
 
     /** Dados fiscais só depois da confirmação da identidade: o CPF digitado no cadastro não prova nada. */
-    private Optional<Municipe> meuRegistro() {
+    @Transactional(readOnly = true)
+    public Optional<Municipe> meuRegistro() {
         Cidadao c = eu();
         if (c.getVerificadoEm() == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Confirme a sua identidade para ver estes dados");

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Search } from 'lucide-react'
 import { SERVICOS, Telefone, semAcento } from './Inicio'
+import { useCidade } from '../context/CidadeContext'
 import { useItensPortal } from '../hooks/useItensPortal'
 import { useNoticias } from '../hooks/useApi'
 import { dataBr } from '../services/atendimento'
@@ -20,6 +21,7 @@ const LINK = 'font-semibold text-primary-800 hover:underline break-words'
 
 /** Procura em tudo o que o site publica. Todas as palavras precisam aparecer. */
 export default function Busca() {
+  const { mapeamento } = useCidade()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const [texto, setTexto] = useState(q)
@@ -39,7 +41,7 @@ export default function Busca() {
 
   const grupos: [string, ReactNode[]][] = [
     ['Serviços', [
-      ...PAGINAS.filter(p => acha(p.nome, p.detalhe)).map(p => linha(p.nome, <Link to={p.to} className={LINK}>{p.nome}</Link>, p.detalhe)),
+      ...[...PAGINAS, ...(mapeamento ? [{ nome: 'Mapeamento por satélite', detalhe: 'Construções da cidade, área dos imóveis e IPTU', to: '/#mapeamento' }] : [])].filter(p => acha(p.nome, p.detalhe)).map(p => linha(p.nome, <Link to={p.to} className={LINK}>{p.nome}</Link>, p.detalhe)),
       ...[...SERVICOS['Cidadão'], ...SERVICOS.Empresas].filter(s => acha(s.nome, s.detalhe)).map(s => linha(s.nome, <Link to={s.to!} className={LINK}>{s.nome}</Link>, s.detalhe)),
       ...servicos.filter(s => acha(s.titulo, s.descricao)).map(s => linha(s.id, externo(s.titulo, s.link), s.descricao)),
     ]],

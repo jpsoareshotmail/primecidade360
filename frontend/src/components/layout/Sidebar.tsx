@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Building2, BarChart3, MessageSquareWarning,
   FileText, Newspaper, LogOut, X, Landmark, Flower2, Users, UserCheck,
-  Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home, Inbox, Globe, BadgeCheck, MessagesSquare,
+  Heart, GraduationCap, ShieldCheck, DollarSign, Hammer, Leaf, Store, Home, Inbox, Globe, BadgeCheck, MessagesSquare, Map,
 } from 'lucide-react'
 import { useCidade } from '../../context/CidadeContext'
 import { useAuth } from '../../context/AuthContext'
@@ -59,6 +59,7 @@ const navGroups: NavGroup[] = [
       { to: '/administracao/cidadaos',  icon: BadgeCheck,    label: 'Contas de cidadãos', adminOnly: false, oculto: SEM_CONTATO },
       { to: '/administracao/empresas',  icon: Store,     label: 'Empresas',   adminOnly: false },
       { to: '/administracao/imoveis',   icon: Home,      label: 'Imóveis',    adminOnly: false },
+      { to: '/administracao/mapa-iptu', icon: Map,       label: 'Mapa do IPTU', adminOnly: false, oculto: SEM_CONTATO },
       { to: '/administracao/usuarios',  icon: Users,     label: 'Equipe',     adminOnly: true  },
     ],
   },

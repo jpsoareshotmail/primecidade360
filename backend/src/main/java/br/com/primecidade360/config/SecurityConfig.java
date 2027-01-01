@@ -70,6 +70,10 @@ public class SecurityConfig {
                 // Contas de cidadãos: têm CPF, então quem é só de consulta não vê
                 .requestMatchers("/api/v1/contas-cidadao/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
                 .requestMatchers("/api/v1/conversas", "/api/v1/conversas/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
+                // Áreas medidas: têm o nome do proprietário. Avisar e mudar o cadastro cabe a quem administra
+                .requestMatchers(HttpMethod.POST, "/api/v1/medicoes/*/notificacao", "/api/v1/medicoes/*/aplicacao", "/api/v1/medicoes/*/descarte")
+                    .hasAnyRole(perfis(Usuario.Perfil::isAdminTier))
+                .requestMatchers("/api/v1/medicoes", "/api/v1/medicoes/**").hasAnyRole(perfis(p -> !p.isSomenteLeitura()))
                 // Assistente do site
                 .requestMatchers(HttpMethod.POST, "/api/v1/assistente").permitAll()
                 // Site da cidade: o que é salvo aqui aparece na hora para o público

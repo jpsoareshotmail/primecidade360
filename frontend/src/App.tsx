@@ -31,6 +31,7 @@ import Conversas from './pages/Conversas'
 import ContasCidadao from './pages/ContasCidadao'
 import Empresas from './pages/Empresas'
 import Imoveis from './pages/Imoveis'
+import MapaIptu from './pages/MapaIptu'
 import Privacidade from './pages/Privacidade'
 import { CadastroCidadao, EntrarCidadao, PedirCodigo } from './pages/cidadao/Conta'
 import { AreaCidadao, ChatCidadao, DadosCidadao, ImoveisCidadao, ImpostosCidadao, InicioCidadao, NovoPedidoCidadao, PedidosCidadao } from './pages/cidadao/Area'
@@ -109,6 +110,7 @@ export default function App() {
                 <Route path="cidadaos"       element={<ContasCidadao />} />
                 <Route path="empresas"       element={<Empresas />} />
                 <Route path="imoveis"        element={<Imoveis />} />
+                <Route path="mapa-iptu"      element={<MapaIptu />} />
                 <Route path="notificacoes"   element={<Notificacoes />} />
                 <Route path="perfil"         element={<Perfil />} />
                 <Route path="*"              element={<Navigate to="/administracao/painel" replace />} />

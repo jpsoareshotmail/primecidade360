@@ -6,6 +6,7 @@ import br.com.primecidade360.dto.PortalResponse;
 import br.com.primecidade360.entity.Municipio;
 import br.com.primecidade360.entity.PortalConteudo;
 import br.com.primecidade360.entity.PortalImagem;
+import br.com.primecidade360.repository.MedicaoImovelRepository;
 import br.com.primecidade360.repository.MunicipioRepository;
 import br.com.primecidade360.repository.PortalConteudoRepository;
 import br.com.primecidade360.repository.PortalImagemRepository;
@@ -31,6 +32,7 @@ public class PortalService {
     private final PortalImagemRepository imagens;
     private final AcessoMunicipio acesso;
     private final CidadeInstalada cidade;
+    private final MedicaoImovelRepository medicoes;
 
     @Value("${app.assistente.url:}")
     private String assistenteUrl = "";
@@ -105,7 +107,8 @@ public class PortalService {
         Map<PortalImagem.Tipo, String> urls = imagens.resumir(m.getId()).stream().collect(Collectors.toMap(
                 PortalImagemRepository.Resumo::tipo, i -> url(i.tipo(), i.atualizadoEm())));
         return PortalResponse.builder()
-                .municipioId(m.getId()).demonstracao(cidade.isDemonstracao()).assistente(!assistenteUrl.isBlank()).nome(m.getNome()).estado(m.getEstado())
+                .municipioId(m.getId()).demonstracao(cidade.isDemonstracao()).assistente(!assistenteUrl.isBlank())
+                .mapeamento(medicoes.existsByMunicipioId(m.getId())).nome(m.getNome()).estado(m.getEstado())
                 .populacao(m.getPopulacao()).areaKm2(m.getAreaKm2())
                 .titulo(c.getTitulo()).mensagem(c.getMensagem()).aviso(c.getAviso()).sobre(c.getSobre())
                 .prefeito(c.getPrefeito()).endereco(c.getEndereco()).telefone(c.getTelefone()).email(c.getEmail())

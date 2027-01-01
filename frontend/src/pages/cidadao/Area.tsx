@@ -13,6 +13,8 @@ import { chatApi } from '../../services/chat'
 import { cidadaoApi, reais, type ContaCidadao } from '../../services/cidadao'
 import { MeusPedidos, NovoPedido } from '../Atendimento'
 import { Servicos } from '../Inicio'
+import FotosVistoria from '../../components/ui/FotosVistoria'
+import { avisosImoveisApi, metros, type AvisoImovel } from '../../services/medicoes'
 
 const useConta = () => useOutletContext<ContaCidadao>()
 const novoPedido = (assunto: string, titulo = '') =>
@@ -197,8 +199,75 @@ export function ImpostosCidadao() {
   )
 }
 
-export function ImoveisCidadao() {
+function textoDoAviso(a: AvisoImovel): string {
+  if (a.situacao === 'APLICADA') return 'O cadastro foi atualizado com a área da vistoria.'
+  if (a.situacao === 'DESCARTADA') return 'A prefeitura encerrou este aviso sem mudar o seu cadastro.'
+  if (a.situacao === 'CONTESTADA') return 'A prefeitura está analisando a sua contestação. O cadastro não mudou.'
+  if (a.situacao === 'VISTORIADA') return 'A prefeitura fez nova vistoria depois da sua contestação. Aguarde o novo aviso.'
+  if (a.aceitaEm) return 'Você concordou com a área encontrada. A prefeitura vai atualizar o cadastro.'
+  return a.podeResponder ? `Confira a diferença. Você pode contestar até ${dataBr(a.prazo!)}.` : `O prazo para contestar terminou em ${dataBr(a.prazo!)}.`
+}
+
+/** Diferença de área encontrada pela prefeitura em um imóvel da pessoa. */
+function AvisoDoImovel({ a }: { a: AvisoImovel }) {
+  const consultas = useQueryClient()
+  const [contestando, setContestando] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const responder = async (acao: () => Promise<unknown>) => {
+    setErro('')
+    setEnviando(true)
+    try {
+      await acao()
+    } catch (e) {
+      setErro(mensagemDeErro(e, 'A resposta não foi enviada. Tente novamente.'))
+    }
+    setEnviando(false)
+    consultas.invalidateQueries({ queryKey: ['avisos-imoveis'] })
+  }
   return (
+    <section className={`card space-y-4 ${a.podeResponder ? '!border-amber-400' : ''}`}>
+      <div>
+        <p className="text-sm text-slate-600">Inscrição {a.inscricao}</p>
+        <h2 className="text-lg font-bold text-primary-900">Diferença na área do imóvel</h2>
+        <p>{textoDoAviso(a)}</p>
+      </div>
+      {a.construidaApurada != null && <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        {([['Construção no cadastro', a.construidaCadastrada], ['Construção na vistoria', a.construidaApurada], ...(a.terrenoApurado != null ? [['Terreno no cadastro', a.terrenoCadastrado], ['Terreno na vistoria', a.terrenoApurado]] : [])] as [string, number | undefined][])
+          .map(([nome, valor]) => <div key={nome}><dt className="text-slate-600">{nome}</dt><dd className="font-semibold">{metros(valor)}</dd></div>)}
+      </dl>}
+      {a.observacao && <p className="text-sm whitespace-pre-wrap break-words"><strong>Vistoria:</strong> {a.observacao}</p>}
+      <FotosVistoria base={`/cidadao/avisos-imoveis/${a.id}`} fotos={a.fotos} />
+      {a.contestacao && <p className="text-sm whitespace-pre-wrap break-words"><strong>Sua contestação:</strong> {a.contestacao}</p>}
+      {a.resposta && <p className="text-sm whitespace-pre-wrap break-words"><strong>Resposta da prefeitura:</strong> {a.resposta}</p>}
+      {erro && <Aviso>{erro}</Aviso>}
+      {a.podeResponder && !contestando && <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" onClick={() => setContestando(true)}>Contestar</button>
+        <button className="btn-secondary" disabled={enviando} onClick={() => window.confirm('Concordar com a área encontrada? Depois disso não será possível contestar por aqui.') && responder(() => avisosImoveisApi.aceitar(a.id))}>Concordo com a área</button>
+      </div>}
+      {a.podeResponder && contestando && <form className="space-y-3" onSubmit={e => { e.preventDefault(); responder(() => avisosImoveisApi.contestar(a.id, texto)) }}>
+        <div><label className="label" htmlFor={`contestar-${a.id}`}>O que está errado?</label>
+          <textarea id={`contestar-${a.id}`} className="input !text-base" rows={4} required maxLength={2000} value={texto} onChange={e => setTexto(e.target.value)} /></div>
+        <div className="flex flex-wrap gap-2"><button className="btn-primary" disabled={enviando}>Enviar contestação</button>
+          <button type="button" className="btn-secondary" onClick={() => setContestando(false)}>Cancelar</button></div>
+      </form>}
+    </section>
+  )
+}
+
+function AvisosDosImoveis() {
+  const { user } = useAuth()
+  const { data, isError } = useQuery({ queryKey: ['avisos-imoveis', user?.usuarioId], queryFn: avisosImoveisApi.listar })
+  if (isError) return <Aviso>Não foi possível verificar se há avisos sobre os seus imóveis. Atualize a página.</Aviso>
+  return <>{data?.map(a => <AvisoDoImovel key={a.id} a={a} />)}</>
+}
+
+export function ImoveisCidadao() {
+  const conta = useConta()
+  return (
+    <div className="space-y-4">
+    {conta.verificado && <AvisosDosImoveis />}
     <DadosDoRegistro chave="imoveis" buscar={cidadaoApi.imoveis} vazio="Nenhum imóvel em seu nome.">
       {lista => (
         <div className="grid gap-4 md:grid-cols-2">
@@ -220,6 +289,7 @@ export function ImoveisCidadao() {
         </div>
       )}
     </DadosDoRegistro>
+    </div>
   )
 }
 

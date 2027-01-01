@@ -155,6 +155,17 @@ O site não tem link para a administração: divulgue o endereço `/administraca
 A conta de cidadão é separada da conta de servidor. A mesma pessoa pode ter as duas com o mesmo e-mail, cada uma
 com a sua senha. O cidadão consulta, abre pedidos e conversa com a prefeitura; não grava nada na administração.
 
+### Mapa do IPTU
+
+Em `/administracao/mapa-iptu` a prefeitura compara a construção vista na imagem aérea com o cadastro:
+
+1. O mapa destaca construções sem cadastro e com telhado bem maior que a área cadastrada (mais de 15 m² e de 15%).
+2. A equipe registra a vistoria, com fotos, inclusive pelo celular.
+3. O administrador avisa o proprietário e define o prazo. Quem tem conta confirmada vê o aviso em `/cidadao/imoveis` e recebe um e-mail; os outros precisam ser avisados por outro meio.
+4. O proprietário concorda ou contesta. O cadastro só muda depois do prazo, da concordância ou da resposta à contestação.
+
+O valor do IPTU não é recalculado: depende da planta de valores de cada cidade. Os contornos ficam em GeoJSON na tabela `medicoes_imoveis`, sem PostGIS. Ainda não há tela para importar o mapa de uma prefeitura; a demonstração usa `database/demo/30_mapa_iptu.sql`, com contornos do [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0) e lotes, proprietários e diferenças fictícios. A seção "A cidade mapeada por satélite" aparece no site quando há medições.
+
 ### Assistente do site
 
 O site conversa com o nosso backend, que junta os telefones, serviços, perguntas, agenda, vagas e obras publicados

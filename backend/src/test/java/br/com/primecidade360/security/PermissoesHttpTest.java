@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {MunicipeController.class, ImpostoEmpresaController.class, UsuarioController.class,
         DashboardController.class, NotificacaoController.class, TransparenciaController.class,
         AtendimentoController.class, SetorController.class, PortalController.class, ConteudoController.class,
-        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class, PerfilController.class})
+        CidadaoController.class, ContasCidadaoController.class, AssistenteController.class, AuthController.class, ChatController.class, PerfilController.class, MedicaoController.class})
 @Import({SecurityConfig.class, CorsConfig.class, JwtService.class, UserDetailsServiceImpl.class, AcessoMunicipio.class,
         LimiteDeUso.class})
 @TestPropertySource(properties = {"DB_PASSWORD=x", "MAIL_PASS=x", "APP_BASE_URL=https://cidade.exemplo.br",
@@ -62,6 +62,7 @@ class PermissoesHttpTest {
     @MockBean CidadaoService cidadaoService;
     @MockBean AuthService authService;
     @MockBean ChatService chatService;
+    @MockBean MedicaoService medicaoService;
     @Autowired RequestMappingHandlerMapping rotas;
     @MockBean ContaService contaService;
     @MockBean AssistenteService assistenteService;
@@ -206,7 +207,7 @@ class PermissoesHttpTest {
     @EnumSource(Perfil.class)
     void areaDoCidadaoSoParaCidadao(Perfil perfil) throws Exception {
         var esperado = perfil == Perfil.CIDADAO ? status().isOk() : status().isForbidden();
-        for (String rota : new String[]{"/api/v1/cidadao", "/api/v1/cidadao/impostos", "/api/v1/cidadao/imoveis", "/api/v1/cidadao/chat"}) {
+        for (String rota : new String[]{"/api/v1/cidadao", "/api/v1/cidadao/impostos", "/api/v1/cidadao/imoveis", "/api/v1/cidadao/chat", "/api/v1/cidadao/avisos-imoveis"}) {
             mvc.perform(get(rota).with(logado(perfil))).andExpect(esperado);
             mvc.perform(get(rota)).andExpect(status().isUnauthorized());
         }
@@ -242,6 +243,23 @@ class PermissoesHttpTest {
     void conversasSoParaQuemAtende(Perfil perfil) throws Exception {
         mvc.perform(get("/api/v1/conversas/novas").with(logado(perfil)))
                 .andExpect(perfil.isSomenteLeitura() ? status().isForbidden() : status().isOk());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Perfil.class)
+    void medicoesSoParaAEquipeESoAdministradorAvisaEMudaOCadastro(Perfil perfil) throws Exception {
+        String uma = "/api/v1/medicoes/" + UUID.randomUUID();
+        var equipe = perfil.isSomenteLeitura() ? status().isForbidden() : status().isOk();
+        mvc.perform(get("/api/v1/medicoes").with(logado(perfil))).andExpect(equipe);
+        mvc.perform(get(uma).with(logado(perfil))).andExpect(equipe);
+        mvc.perform(multipart(uma + "/vistoria").param("areaConstruida", "10").param("pavimentos", "1").param("observacao", "x")
+                .with(logado(perfil))).andExpect(equipe);
+        var admin = perfil.isAdminTier() ? status().isOk() : status().isForbidden();
+        mvc.perform(post(uma + "/notificacao").contentType("application/json").content("{\"dias\":30}").with(logado(perfil))).andExpect(admin);
+        for (String acao : new String[]{"/aplicacao", "/descarte"}) {
+            mvc.perform(post(uma + acao).contentType("application/json").content("{}").with(logado(perfil))).andExpect(admin);
+        }
+        mvc.perform(get("/api/v1/medicoes/mapa")).andExpect(status().isUnauthorized());
     }
 
     /** O cidadão só grava na própria conta, nos pedidos e no chat. Vale para toda rota nova destes controllers. */

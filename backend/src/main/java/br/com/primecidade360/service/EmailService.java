@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
 import java.io.UnsupportedEncodingException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 @Service
 @RequiredArgsConstructor
@@ -58,6 +60,23 @@ public class EmailService {
                 "Ler a mensagem", baseUrl + "/cidadao/chat", "Mensagem automática, não responda este e-mail."));
         } catch (Exception e) {
             log.error("Erro ao avisar sobre o chat: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    public void enviarAvisoImovel(String email, String nome, String municipio, LocalDate prazo) {
+        try {
+            enviarHtml(email, "Aviso sobre o seu imóvel — Prefeitura de " + municipio, emailHtml(
+                "Aviso sobre o seu imóvel", "Prefeitura de " + HtmlUtils.htmlEscape(municipio, "UTF-8"),
+                """
+                <p style="color:#4b5563;font-size:14px;line-height:1.7;margin:0 0 28px;font-family:Arial,sans-serif">
+                  Olá, <strong>%s</strong>! A prefeitura encontrou uma diferença na área de um imóvel em seu nome.
+                  Entre na área do cidadão para ver as medidas. Você pode contestar até %s.
+                </p>
+                """.formatted(HtmlUtils.htmlEscape(nome, "UTF-8"), prazo.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
+                "Ver o aviso", baseUrl + "/cidadao/imoveis", "Mensagem automática, não responda este e-mail."));
+        } catch (Exception e) {
+            log.error("Erro ao avisar sobre o imóvel: {}", e.getMessage());
         }
     }
 

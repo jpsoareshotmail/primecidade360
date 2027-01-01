@@ -1,0 +1,83 @@
+import type { MultiPolygon, Polygon } from 'geojson'
+import api from './api'
+
+export type Grupo = 'SEM_CADASTRO' | 'AREA_MAIOR' | 'EM_ANDAMENTO' | 'CONCLUIDA' | 'COMPATIVEL'
+export type SituacaoMedicao = 'PENDENTE' | 'VISTORIADA' | 'NOTIFICADA' | 'CONTESTADA' | 'APLICADA' | 'DESCARTADA'
+export type AcaoMedicao = 'VINCULO' | 'VISTORIA' | 'NOTIFICACAO' | 'ACEITE' | 'CONTESTACAO' | 'APLICACAO' | 'DESCARTE'
+
+export interface MedicaoNoMapa { id: string; codigo: string; grupo: Grupo; lote?: Polygon; construcoes: Polygon | MultiPolygon }
+export interface MedicaoItem {
+  id: string; codigo: string; grupo: Grupo; situacao: SituacaoMedicao; inscricao?: string; endereco?: string; proprietario?: string
+  areaCadastrada?: number; areaMedida: number; latitude: number; longitude: number
+}
+export interface Medicao extends MedicaoItem {
+  terrenoCadastrado?: number; areaLote?: number; fonte: string; construidaApurada?: number; terrenoApurado?: number; pavimentos?: number
+  observacao?: string; notificadaEm?: string; prazo?: string; aceitaEm?: string; contestacao?: string; resposta?: string
+  construidaAnterior?: number; podeAplicar: boolean; fotos: string[]
+  andamentos: { acao: AcaoMedicao; texto?: string; autor?: string; em: string }[]
+}
+export interface AvisoImovel {
+  id: string; inscricao: string; situacao: SituacaoMedicao; construidaCadastrada?: number; construidaApurada?: number
+  terrenoCadastrado?: number; terrenoApurado?: number; observacao?: string; prazo?: string; podeResponder: boolean
+  aceitaEm?: string; contestacao?: string; resposta?: string; fotos: string[]
+}
+export interface Vistoria { areaConstruida: string; areaTerreno: string; pavimentos: string; observacao: string; fotos: File[] }
+export interface Limites { sul: number; oeste: number; norte: number; leste: number }
+
+/** Cores testadas sobre o mapa claro; a lista sempre traz o nome do grupo, sem depender da cor. */
+export const GRUPOS: Record<Grupo, { nome: string; cor: string }> = {
+  SEM_CADASTRO: { nome: 'Sem cadastro', cor: '#b91c1c' },
+  AREA_MAIOR: { nome: 'Área maior', cor: '#c2570c' },
+  EM_ANDAMENTO: { nome: 'Em andamento', cor: '#24609a' },
+  CONCLUIDA: { nome: 'Concluídos', cor: '#217246' },
+  COMPATIVEL: { nome: 'Sem diferença', cor: '#64748b' },
+}
+export const SITUACOES: Record<SituacaoMedicao, string> = {
+  PENDENTE: 'Falta vistoriar', VISTORIADA: 'Vistoriado', NOTIFICADA: 'Proprietário avisado', CONTESTADA: 'Contestado',
+  APLICADA: 'Cadastro atualizado', DESCARTADA: 'Encerrado sem mudança',
+}
+export const metros = (v?: number | null) => v == null ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m²`
+
+/** A câmera do celular passa de 5 MB; 1.600 pixels bastam para a vistoria. */
+async function reduzir(foto: File): Promise<Blob> {
+  try {
+    const imagem = await createImageBitmap(foto)
+    const escala = Math.min(1, 1600 / Math.max(imagem.width, imagem.height))
+    const tela = document.createElement('canvas')
+    tela.width = Math.round(imagem.width * escala)
+    tela.height = Math.round(imagem.height * escala)
+    tela.getContext('2d')!.drawImage(imagem, 0, 0, tela.width, tela.height)
+    return await new Promise<Blob>(pronto => tela.toBlob(b => pronto(b ?? foto), 'image/jpeg', 0.85))
+  } catch {
+    return foto
+  }
+}
+
+const rota = (id: string) => `/medicoes/${id}`
+
+export const medicoesApi = {
+  resumo: async () => (await api.get<{ totais: Partial<Record<Grupo, number>>; limites: number[] }>('/medicoes/resumo')).data,
+  mapa: async (l: Limites) => (await api.get<MedicaoNoMapa[]>('/medicoes/mapa', { params: l })).data,
+  listar: async (grupo: string, busca: string, page: number) =>
+    (await api.get<{ content: MedicaoItem[]; totalElements: number; totalPages: number }>('/medicoes', { params: { grupo, busca, page } })).data,
+  ver: async (id: string) => (await api.get<Medicao>(rota(id))).data,
+  vincular: async (id: string, inscricao: string) => (await api.put<Medicao>(`${rota(id)}/vinculo`, { inscricao })).data,
+  vistoriar: async (id: string, v: Vistoria) => {
+    const dados = new FormData()
+    dados.append('areaConstruida', v.areaConstruida.replace(',', '.'))
+    if (v.areaTerreno) dados.append('areaTerreno', v.areaTerreno.replace(',', '.'))
+    dados.append('pavimentos', v.pavimentos)
+    dados.append('observacao', v.observacao)
+    for (const foto of v.fotos) dados.append('fotos', await reduzir(foto), 'vistoria.jpg')
+    return (await api.post<Medicao>(`${rota(id)}/vistoria`, dados, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 })).data
+  },
+  notificar: async (id: string, dias: number) => (await api.post<Medicao>(`${rota(id)}/notificacao`, { dias })).data,
+  aplicar: async (id: string, texto: string) => (await api.post<Medicao>(`${rota(id)}/aplicacao`, { texto })).data,
+  descartar: async (id: string, texto: string) => (await api.post<Medicao>(`${rota(id)}/descarte`, { texto })).data,
+}
+
+export const avisosImoveisApi = {
+  listar: async () => (await api.get<AvisoImovel[]>('/cidadao/avisos-imoveis')).data,
+  aceitar: (id: string) => api.post(`/cidadao/avisos-imoveis/${id}/aceite`),
+  contestar: (id: string, texto: string) => api.post(`/cidadao/avisos-imoveis/${id}/contestacao`, { texto }),
+}

@@ -5,6 +5,8 @@ export interface Portal {
   municipioId: string
   demonstracao: boolean
   assistente: boolean
+  /** Há construções mapeadas por imagem aérea. */
+  mapeamento: boolean
   nome: string
   estado: string
   populacao?: number

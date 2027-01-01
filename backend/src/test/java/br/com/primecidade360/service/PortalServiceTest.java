@@ -34,7 +34,7 @@ class PortalServiceTest {
     private final NoticiaImagemRepository fotos = mock(NoticiaImagemRepository.class);
     private final CidadeInstalada cidade = mock(CidadeInstalada.class);
     private final AcessoMunicipio acesso = new AcessoMunicipio(cidade);
-    private final PortalService portal = new PortalService(municipios, conteudos, imagens, acesso, cidade);
+    private final PortalService portal = new PortalService(municipios, conteudos, imagens, acesso, cidade, mock(MedicaoImovelRepository.class));
     private final NoticiaService noticiaService = new NoticiaService(noticias, municipios, acesso, fotos, cidade);
 
     @BeforeEach
